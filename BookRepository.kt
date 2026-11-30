@@ -111,6 +111,64 @@ class BookRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Download Manager-এর যাচাইকৃত PDF লাইব্রেরিতে যোগ করে (ফাইলটি অ্যাপের books ফোল্ডারে সরানো হয়)।
+     * ফেরত: ফলাফল ও বইয়ের id (Duplicate হলে আগের বইয়ের id)।
+     */
+    suspend fun importDownloaded(src: File, fileName: String, title: String, author: String): Pair<ImportResult, Long?> =
+        withContext(Dispatchers.IO) {
+            val displayTitle = title.trim().ifEmpty { fileName.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "") }
+                .ifEmpty { "নামহীন বই" }
+            val dest = File(booksDir, "${UUID.randomUUID()}.pdf")
+            try {
+                val md = MessageDigest.getInstance("SHA-256")
+                src.inputStream().use { inp ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        md.update(buf, 0, n)
+                    }
+                }
+                val hash = md.digest().joinToString("") { "%02x".format(it) }
+                dao.findByHash(hash)?.let {
+                    src.delete()
+                    return@withContext Pair(ImportResult.Duplicate(it.title), it.id)
+                }
+                if (!src.renameTo(dest)) {
+                    src.copyTo(dest, overwrite = true)
+                    src.delete()
+                }
+                val info = PdfTools.inspect(dest)
+                val coverFile = File(coversDir, "$hash.jpg")
+                coverFile.outputStream().use { info.cover.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                info.cover.recycle()
+                val id = dao.insert(
+                    BookEntity(
+                        title = displayTitle,
+                        author = author.trim(),
+                        fileName = fileName,
+                        filePath = dest.absolutePath,
+                        coverPath = coverFile.absolutePath,
+                        pageCount = info.pageCount,
+                        fileSize = dest.length(),
+                        sha256 = hash,
+                        addedAt = System.currentTimeMillis(),
+                    )
+                )
+                Pair(ImportResult.Added(displayTitle), id)
+            } catch (e: SecurityException) {
+                dest.delete(); src.delete()
+                Pair(ImportResult.Failed(fileName, "পাসওয়ার্ড-সুরক্ষিত PDF"), null)
+            } catch (e: IOException) {
+                dest.delete(); src.delete()
+                Pair(ImportResult.Failed(fileName, "ফাইলটি নষ্ট বা বৈধ PDF নয়"), null)
+            } catch (e: Exception) {
+                dest.delete(); src.delete()
+                Pair(ImportResult.Failed(fileName, "লাইব্রেরিতে যোগ করা যায়নি"), null)
+            }
+        }
+
     suspend fun edit(book: BookEntity, title: String, author: String) = withContext(Dispatchers.IO) {
         dao.update(book.copy(title = title.trim().ifEmpty { book.title }, author = author.trim()))
     }

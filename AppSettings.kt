@@ -36,6 +36,10 @@ class AppSettings(context: Context) {
     var autoUpdateCheck: Boolean by mutableStateOf(prefs.getBoolean("auto_update_check", true))
         private set
 
+    var wifiOnly: Boolean by mutableStateOf(prefs.getBoolean("wifi_only", false))
+        private set
+
+    fun updateWifiOnly(v: Boolean) { wifiOnly = v; prefs.edit().putBoolean("wifi_only", v).apply() }
     fun updateTheme(v: ThemeMode) { theme = v; prefs.edit().putString("theme", v.name).apply() }
     fun updateAnim(v: AnimMode) { animMode = v; prefs.edit().putString("anim", v.name).apply() }
     fun updateDoublePage(v: Boolean) { doublePage = v; prefs.edit().putBoolean("double_page", v).apply() }

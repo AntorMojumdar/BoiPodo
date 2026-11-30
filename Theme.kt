@@ -1,10 +1,17 @@
 package com.antor.boipodo.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val BoiDark = darkColorScheme(
     primary = Color(0xFFFF9F43),
@@ -45,6 +52,27 @@ private val BoiSepia = lightColorScheme(
     onSecondaryContainer = Color(0xFF3B2300),
 )
 
+/** বাংলা লেখার জন্য একটু বেশি লাইন-উচ্চতা; শিরোনামে হালকা জোর */
+private val BoiTypography = Typography(
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 36.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 32.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 26.sp, letterSpacing = 0.1.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 22.sp, letterSpacing = 0.1.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 26.sp, letterSpacing = 0.2.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp, letterSpacing = 0.2.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 19.sp, letterSpacing = 0.2.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 18.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 17.sp),
+)
+
+private val BoiShapes = Shapes(
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 @Composable
 fun BoiPodoTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val scheme = when (mode) {
@@ -52,5 +80,5 @@ fun BoiPodoTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         ThemeMode.SEPIA -> BoiSepia
         ThemeMode.DARK -> BoiDark
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, typography = BoiTypography, shapes = BoiShapes, content = content)
 }

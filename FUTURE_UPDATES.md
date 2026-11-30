@@ -35,6 +35,10 @@ Cloud Sync, AI ফিচার। AI যোগ করার আগে গোপ�
 
 ## বাকি কাজ (পরীক্ষার ভিত্তিতে)
 
+- অ্যাপের ভেতরে EPUB রিডার (এখন ডাউনলোড করা EPUB অন্য অ্যাপে খোলে)
+- আবিষ্কারের নতুন উৎস যোগ করতে `BookSources.kt`-এ `BookSource` বাস্তবায়ন করে `DiscoverRepository.kt`-এর `sources` তালিকায় দিন; হোস্ট `Net.kt`-এর `TRUSTED_HOSTS`-এ যোগ করুন (শুধু বৈধ উৎস!)
+- ডাউনলোড-তালিকা এখন SharedPreferences JSON-এ; সংখ্যা বাড়লে Room টেবিলে সরানো যেতে পারে (Migration সহ)
+
 - PDF Metadata থেকে Author পড়া (একটি Library লাগতে পারে)
 - Password-protected PDF সমর্থন
 - ডান-থেকে-বাঁয়ে পড়ার দিক

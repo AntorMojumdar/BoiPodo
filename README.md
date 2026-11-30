@@ -20,16 +20,19 @@
 | থিম | লাইট, সেপিয়া, ডার্ক |
 | স্টোরেজ | মোট ব্যবহার, বই অনুযায়ী আকার, সরানো (নিশ্চিতকরণসহ) |
 | আপডেট | GitHub Releases থেকে আপডেট খোঁজা, Release Notes, ডাউনলোড, SHA-256 যাচাই, Android Installer |
+| আবিষ্কার ও ডাউনলোড | নাম/লেখক/ISBN খোঁজা (Internet Archive, Open Library, Project Gutenberg — শুধু বৈধ বই), ফিল্টার, ইতিহাস, Download Manager (ব্যাকগ্রাউন্ড, বিরতি/চালু, কিউ, যাচাই), PDF স্বয়ংক্রিয়ভাবে লাইব্রেরিতে |
+| সম্পর্কে | ডেভেলপার, বাগ রিপোর্ট, ফিচার প্রস্তাব, গোপনীয়তা নীতি, লাইসেন্স, নতুন কী |
 | গোপনীয়তা | লগইন/অ্যাকাউন্ট/বিজ্ঞাপন/Analytics নেই; PDF কোথাও পাঠানো হয় না; Storage Permission লাগে না |
 
-> ইন্টারনেট শুধু আপডেট খোঁজা ও নামানোর জন্য ব্যবহৃত হয়।
+> ইন্টারনেট ব্যবহৃত হয় বই খোঁজা/ডাউনলোড (বৈধ উৎস) ও আপডেটের জন্য; আপনার PDF কোথাও পাঠানো হয় না।
 
 ## এখনো যা নেই (সৎ তালিকা)
 
 - PDF থেকে Author/Title স্বয়ংক্রিয়ভাবে পড়া (নাম ফাইলের নাম থেকে নেওয়া হয়; হাতে সম্পাদনা করা যায়)
 - Password-protected PDF খোলা (শুধু শনাক্ত করে বার্তা দেখায়)
 - ডান-থেকে-বাঁয়ে পড়ার দিক
-- যেসব ফিচার ভবিষ্যতের জন্য রাখা: EPUB, বাংলা TTS, Highlight, Text Search, AI (Version 1-এ নেই)
+- অ্যাপের ভেতরে EPUB পড়া (ডাউনলোড করা EPUB অন্য রিডারে খোলে)
+- যেসব ফিচার ভবিষ্যতের জন্য রাখা: বাংলা TTS, Highlight, Text Search, AI (Version 1-এ নেই)
 
 ## অবস্থা: পরীক্ষা
 
@@ -53,6 +56,7 @@ debug.keystore                  Debug Build-এর স্থায়ী Key (�
 settings.gradle.kts / gradle.properties
 *.kt, AndroidManifest.xml, ...  সোর্স কোড (Build-এর সময় organize.sh সাজায়)
 RELEASE_NOTES.md                পরবর্তী Release-এর বিবরণ
+PRIVACY.md                      গোপনীয়তা নীতি
 ```
 
 প্রযুক্তি: Kotlin, Jetpack Compose, Room, Android `PdfRenderer`। কোনো পেইড API বা Cloud নেই।

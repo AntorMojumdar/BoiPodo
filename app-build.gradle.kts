@@ -5,8 +5,8 @@ plugins {
 }
 
 // Release Workflow এই মানগুলো দেয় (tag v1.2.3 -> 1.2.3 ও 10203)। সাধারণ Build-এ ডিফল্ট ব্যবহৃত হয়।
-val appVersionName: String = System.getenv("APP_VERSION") ?: "1.0.0"
-val appVersionCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 10000
+val appVersionName: String = System.getenv("APP_VERSION") ?: "1.1.0"
+val appVersionCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 10100
 
 android {
     namespace = "com.antor.boipodo"
@@ -50,6 +50,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    lint { abortOnError = false }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 }

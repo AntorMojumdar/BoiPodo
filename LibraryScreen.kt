@@ -5,6 +5,7 @@ import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -75,7 +78,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -> Unit) {
+fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -> Unit, onDiscover: () -> Unit = {}) {
     val books by vm.books.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
@@ -202,7 +205,7 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
                 Spacer(Modifier.height(8.dp))
             }
             if (books.isEmpty()) {
-                EmptyState(hasQuery = query.isNotBlank() || filter != StatusFilter.ALL)
+                EmptyState(hasQuery = query.isNotBlank() || filter != StatusFilter.ALL, onDiscover = onDiscover)
             } else if (grid) {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(140.dp),
@@ -290,7 +293,7 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
 }
 
 @Composable
-private fun EmptyState(hasQuery: Boolean) {
+private fun EmptyState(hasQuery: Boolean, onDiscover: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -305,9 +308,12 @@ private fun EmptyState(hasQuery: Boolean) {
         if (!hasQuery) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "নিচের “PDF যোগ করুন” বোতামে চেপে আপনার প্রথম বই যোগ করুন।",
+                "নিচের “PDF যোগ করুন” বোতামে চেপে নিজের বই যোগ করুন, অথবা বৈধ উৎস থেকে নতুন বই খুঁজে নিন।",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            Spacer(Modifier.height(16.dp))
+            androidx.compose.material3.FilledTonalButton(onClick = onDiscover) { Text("বই আবিষ্কার করুন") }
         }
     }
 }
@@ -327,7 +333,7 @@ private fun BookMenu(onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> 
 
 @Composable
 private fun GridBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
-    Column(Modifier.clickable(onClick = onOpen)) {
+    Column(Modifier.clickable(onClick = onOpen).semantics(mergeDescendants = true) {}) {
         Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Top) {
@@ -347,7 +353,7 @@ private fun GridBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, o
 
 @Composable
 private fun ListBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Cover(b.coverPath, Modifier.width(64.dp).aspectRatio(0.7f))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -372,8 +378,11 @@ private fun Cover(path: String?, modifier: Modifier) {
     val bmp by produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) { path?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() } }
     }
-    val shape = RoundedCornerShape(6.dp)
-    Box(modifier.clip(shape).then(Modifier), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.shadow(3.dp, shape).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
         val img = bmp
         if (img != null) {
             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

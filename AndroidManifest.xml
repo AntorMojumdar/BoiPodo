@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- ইন্টারনেট শুধু আপডেট খোঁজা ও নামানোর জন্য (GitHub Releases)। PDF বা পড়ার তথ্য কখনো পাঠানো হয় না। -->
+    <!-- ইন্টারনেট: বই খোঁজা/ডাউনলোড (বৈধ উৎস) ও আপডেট (GitHub Releases)। আপনার PDF বা পড়ার তথ্য কখনো পাঠানো হয় না। -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- আপডেট APK ইনস্টলার চালু করার জন্য; ইনস্টল হবে কেবল ব্যবহারকারীর অনুমোদনে -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- ডাউনলোডের আগে ইন্টারনেট আছে কি না দেখা এবং "শুধু Wi-Fi" সেটিং-এর জন্য -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- ব্যাকগ্রাউন্ডে বই ডাউনলোড (Foreground Service) ও অগ্রগতির নোটিফিকেশন (ঐচ্ছিক অনুমতি) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -22,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

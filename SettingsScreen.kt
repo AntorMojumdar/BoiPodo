@@ -50,7 +50,9 @@ fun SettingsScreen(
     settings: AppSettings,
     library: LibraryViewModel,
     updates: UpdateViewModel,
-    onBack: () -> Unit,
+    onAbout: () -> Unit,
+    onDownloads: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val books by library.all.collectAsStateWithLifecycle()
@@ -65,7 +67,7 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("সেটিংস") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "পিছনে") } },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "পিছনে") } },
             )
         },
     ) { padding ->
@@ -95,6 +97,12 @@ fun SettingsScreen(
                     FilterChip(selected = settings.theme == t, onClick = { settings.updateTheme(t) }, label = { Text(t.label) })
                 }
             }
+            HorizontalDivider()
+
+            // ---------- ডাউনলোড ----------
+            Section("ডাউনলোড")
+            SwitchRow("শুধু Wi-Fi/মিটারবিহীন সংযোগে ডাউনলোড", settings.wifiOnly) { settings.updateWifiOnly(it) }
+            OutlinedButton(onClick = onDownloads) { Text("ডাউনলোড ম্যানেজার খুলুন") }
             HorizontalDivider()
 
             // ---------- লাইব্রেরি ----------
@@ -138,7 +146,7 @@ fun SettingsScreen(
             SwitchRow("অ্যাপ চালু হলে নিজে থেকে আপডেট খুঁজুন", settings.autoUpdateCheck) { settings.updateAutoUpdateCheck(it) }
             UpdateSection(update, updates, context)
             Text(
-                "ইন্টারনেট শুধু আপডেট খোঁজা ও নামানোর জন্য ব্যবহৃত হয়। আপনার PDF বা পড়ার তথ্য কখনো পাঠানো হয় না।",
+                "ইন্টারনেট ব্যবহৃত হয় বই খোঁজা/ডাউনলোড (শুধু বৈধ উৎস) ও আপডেট খোঁজার জন্য। আপনার PDF বা পড়ার তথ্য কখনো পাঠানো হয় না।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -148,15 +156,7 @@ fun SettingsScreen(
             Section("সম্পর্কে")
             Text("BoiPodo (বইপড়ো) — PDF নয়, বই পড়ো।")
             Text("সংস্করণ: ${updates.currentVersion()}")
-            Text("ডেভেলপার: Antor (AntorMojumdar)")
-            OutlinedButton(onClick = { openUrl(context, UpdateChecker.REPO_URL) }) { Text("GitHub রিপোজিটরি খুলুন") }
-            Text("গোপনীয়তা", style = MaterialTheme.typography.labelLarge)
-            Text(
-                "• কোনো লগইন, অ্যাকাউন্ট, বিজ্ঞাপন বা Analytics নেই।\n" +
-                    "• PDF ও পড়ার সব তথ্য শুধু আপনার ফোনে থাকে।\n" +
-                    "• ফাইল নির্বাচনে Android-এর নিরাপদ File Picker ব্যবহৃত হয়, কোনো Storage Permission লাগে না।",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Button(onClick = onAbout) { Text("সম্পর্কে, গোপনীয়তা ও লাইসেন্স") }
             Spacer(Modifier.height(24.dp))
         }
     }

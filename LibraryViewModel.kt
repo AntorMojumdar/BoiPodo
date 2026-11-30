@@ -9,6 +9,7 @@ import com.antor.boipodo.data.BookEntity
 import com.antor.boipodo.data.BookRepository
 import com.antor.boipodo.data.BookStatus
 import com.antor.boipodo.data.ImportResult
+import com.antor.boipodo.download.BookDownloader
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -122,6 +123,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun remove(book: BookEntity) {
         viewModelScope.launch {
             repo.remove(book)
+            BookDownloader.get(getApplication()).onBookRemoved(book.id)
             messages.emit("“${book.title}” সরানো হয়েছে")
         }
     }
