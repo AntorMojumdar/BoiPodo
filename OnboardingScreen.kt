@@ -1,6 +1,7 @@
 package com.antor.boipodo.ui
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ private val SLIDES = listOf(
     Slide("🔒", "আপনার তথ্য আপনার ফোনে", "কোনো লগইন, বিজ্ঞাপন বা ট্র্যাকিং নেই। অফলাইনে নির্বিঘ্নে পড়ুন।"),
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
     val pager = rememberPagerState(pageCount = { SLIDES.size })
