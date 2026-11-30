@@ -4,17 +4,31 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Release Workflow এই মানগুলো দেয় (tag v1.2.3 -> 1.2.3 ও 10203)। সাধারণ Build-এ ডিফল্ট ব্যবহৃত হয়।
+val appVersionName: String = System.getenv("APP_VERSION") ?: "1.0.0"
+val appVersionCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 10000
+
 android {
     namespace = "com.antor.boipodo"
     compileSdk = 34
 
     signingConfigs {
-        // সবসময় একই Debug Key — তাহলে নতুন APK পুরোনো অ্যাপের ওপর Update হিসেবে বসে, Data হারায় না।
+        // Debug: সবসময় একই Key — নতুন Debug APK পুরোনোটার ওপর Update হিসেবে বসে।
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // Release: Key আসে GitHub Secrets থেকে (Release Workflow-এর ভেতরে)।
+        create("release") {
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
         }
     }
 
@@ -22,11 +36,14 @@ android {
         applicationId = "com.antor.boipodo" // স্থায়ী — কখনো বদলাবেন না
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

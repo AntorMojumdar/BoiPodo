@@ -47,6 +47,13 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private val allBooks: StateFlow<List<BookEntity>> =
         repo.books.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val all: StateFlow<List<BookEntity>> get() = allBooks
+
+    /** "সম্প্রতি পড়া" — সর্বশেষ খোলা ৮টি বই */
+    val recent: StateFlow<List<BookEntity>> =
+        allBooks.map { list -> list.filter { it.lastOpenedAt > 0 }.sortedByDescending { it.lastOpenedAt }.take(8) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val totalBytes: StateFlow<Long> =
         allBooks.map { repo.totalStorageBytes(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)

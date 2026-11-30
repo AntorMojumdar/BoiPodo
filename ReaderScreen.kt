@@ -1,7 +1,9 @@
 package com.antor.boipodo.ui
 
 import android.app.Activity
-import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Paint
 import android.graphics.RectF
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -46,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,16 +103,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private enum class AnimMode(val label: String, val ms: Int) {
-    REALISTIC("বাস্তবসম্মত", 520),
-    SMOOTH("মসৃণ", 720),
-    FAST("দ্রুত", 240),
-    OFF("বন্ধ (সরাসরি পৃষ্ঠা বদল)", 0),
-}
-
 private data class CurlUi(
-    val top: Int,
-    val under: Int,
+    val top: Int,      // ওপরের "ইউনিট" (পৃষ্ঠা বা জোড়া-পৃষ্ঠা)
+    val under: Int,    // নিচের ইউনিট
     val finger: Offset,
     val bottom: Boolean,
     val forward: Boolean,
@@ -117,8 +113,35 @@ private data class CurlUi(
 
 private val PAPER = 0xFFF4EBDD.toInt()
 
+/** একটি ইউনিট Render করে: Single Page-এ একটি পৃষ্ঠা, Double Page-এ পাশাপাশি দুটি পৃষ্ঠা জুড়ে একটি Bitmap */
+private suspend fun loadUnit(renderer: PageRenderer, unit: Int, step: Int, pw: Int, ph: Int): Bitmap? {
+    val first = unit * step
+    if (first >= renderer.pageCount) return null
+    if (step == 1) return renderer.render(first, pw, ph)
+    val a = renderer.render(first, pw, ph) ?: return null
+    val b = if (first + 1 < renderer.pageCount) renderer.render(first + 1, pw, ph) else null
+    return withContext(Dispatchers.Default) {
+        val out = Bitmap.createBitmap(pw * 2, ph, Bitmap.Config.ARGB_8888)
+        val cv = AndroidCanvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        cv.drawColor(PAPER)
+        fun fit(bm: Bitmap?, left: Float) {
+            if (bm == null) return
+            val s = min(pw / bm.width.toFloat(), ph / bm.height.toFloat())
+            val w = bm.width * s
+            val h = bm.height * s
+            val x = left + (pw - w) / 2f
+            val y = (ph - h) / 2f
+            cv.drawBitmap(bm, null, RectF(x, y, x + w, y + h), paint)
+        }
+        fit(a, 0f)
+        fit(b, pw.toFloat())
+        out
+    }
+}
+
 @Composable
-fun ReaderScreen(bookId: Long, onBack: () -> Unit) {
+fun ReaderScreen(bookId: Long, settings: AppSettings, onBack: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { BookRepository(context.applicationContext) }
     var book by remember { mutableStateOf<BookEntity?>(null) }
@@ -150,36 +173,39 @@ fun ReaderScreen(bookId: Long, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
 
     val b0 = book
+    val bg = MaterialTheme.colorScheme.background
     when {
-        error != null -> Box(Modifier.fillMaxSize().background(Color(0xFF121212)), contentAlignment = Alignment.Center) {
+        error != null -> Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(error ?: "", color = Color(0xFFF5F3EE))
+                Text(error ?: "", color = MaterialTheme.colorScheme.onBackground)
                 TextButton(onClick = onBack) { Text("ফিরে যান") }
             }
         }
-        b0 == null || r0 == null -> Box(Modifier.fillMaxSize().background(Color(0xFF121212)), contentAlignment = Alignment.Center) {
+        b0 == null || r0 == null -> Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        else -> ReaderContent(b0, r0, repo, onBack)
+        else -> ReaderContent(b0, r0, repo, settings, onBack)
     }
 }
 
 @Composable
-private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRepository, onBack: () -> Unit) {
-    val context = LocalContext.current
+private fun ReaderContent(
+    book: BookEntity,
+    renderer: PageRenderer,
+    repo: BookRepository,
+    settings: AppSettings,
+    onBack: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val view = LocalView.current
-    val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val count = renderer.pageCount
+    val animMode = settings.animMode
 
     var page by rememberSaveable { mutableStateOf(book.lastPage.coerceIn(0, count - 1)) }
-    var animMode by remember {
-        mutableStateOf(runCatching { AnimMode.valueOf(prefs.getString("anim", null) ?: "") }.getOrDefault(AnimMode.REALISTIC))
-    }
     var controls by remember { mutableStateOf(true) }
     var controlsTick by remember { mutableStateOf(0) }
-    var fullscreen by remember { mutableStateOf(true) }
+    var fullscreen by remember { mutableStateOf(settings.fullscreenDefault) }
     var scale by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var curl by remember { mutableStateOf<CurlUi?>(null) }
@@ -189,22 +215,26 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
     var showBookmarks by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var scrub by remember { mutableStateOf<Float?>(null) }
-    var hiRes by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var hiRes by remember { mutableStateOf<Bitmap?>(null) }
+
+    // Double Page শুধু Landscape-এ কার্যকর
+    val step = if (settings.doublePage && size.width > size.height) 2 else 1
+    val unitCount = (count + step - 1) / step
 
     val bookmarkFlow = remember(book.id) { repo.observeBookmarks(book.id) }
     val bookmarks by bookmarkFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val isBookmarked = bookmarks.any { it.page == page }
+    val isBookmarked = bookmarks.any { it.page / step == page / step }
 
-    // ---- পৃষ্ঠার জ্যামিতি (প্রথম পৃষ্ঠার অনুপাতে) ----
+    // ---- পৃষ্ঠার জ্যামিতি ----
     val margin = with(density) { 10.dp.toPx() }
     val shadowLen = with(density) { 28.dp.toPx() }
-    val pageRect: Rect? = remember(size, renderer) {
+    val pageRect: Rect? = remember(size, renderer, step) {
         if (size.width == 0 || size.height == 0) {
             null
         } else {
             val aw = size.width - 2f * margin
             val ah = size.height - 2f * margin
-            val asp = renderer.firstAspect
+            val asp = renderer.firstAspect * step
             val w: Float
             val h: Float
             if (aw / ah > asp) {
@@ -216,39 +246,37 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
         }
     }
 
-    // ---- আশপাশের পৃষ্ঠা আগে থেকে Render ----
-    val pageBitmaps = remember(pageRect) { mutableStateMapOf<Int, android.graphics.Bitmap>() }
-    LaunchedEffect(page, pageRect) {
+    // ---- আশপাশের ইউনিট আগে থেকে Render ----
+    val unitBitmaps = remember(pageRect, step) { mutableStateMapOf<Int, Bitmap>() }
+    LaunchedEffect(page, pageRect, step) {
         val r = pageRect ?: return@LaunchedEffect
-        val mw = r.width.toInt().coerceAtLeast(1)
-        val mh = r.height.toInt().coerceAtLeast(1)
-        val order = listOf(page, page + 1, page - 1, page + 2).filter { it in 0 until count }
-        for (p in order) {
-            if (!pageBitmaps.containsKey(p)) {
-                renderer.render(p, mw, mh)?.let { pageBitmaps[p] = it }
+        val pw = (r.width / step).toInt().coerceAtLeast(1)
+        val ph = r.height.toInt().coerceAtLeast(1)
+        val u0 = page / step
+        for (u in listOf(u0, u0 + 1, u0 - 1, u0 + 2).filter { it in 0 until unitCount }) {
+            if (!unitBitmaps.containsKey(u)) {
+                loadUnit(renderer, u, step, pw, ph)?.let { unitBitmaps[u] = it }
             }
         }
-        val keep = (page - 2)..(page + 2)
-        pageBitmaps.keys.toList().filter { it !in keep }.forEach { pageBitmaps.remove(it) }
+        val keep = (u0 - 2)..(u0 + 2)
+        unitBitmaps.keys.toList().filter { it !in keep }.forEach { unitBitmaps.remove(it) }
     }
 
-    // ---- জুম করলে উচ্চ রেজোলিউশনে Render (লেখা ঝাপসা না হওয়ার জন্য) ----
+    // ---- জুম করলে উচ্চ রেজোলিউশনে Render ----
     val zoomed = scale > 1.15f
     val zoomLevel = if (scale > 2.2f) 3f else 2f
-    LaunchedEffect(page, zoomed, zoomLevel, pageRect) {
+    LaunchedEffect(page, zoomed, zoomLevel, pageRect, step) {
         hiRes = null
         val r = pageRect
         if (zoomed && r != null) {
-            val w = min(r.width * zoomLevel, 2048f).toInt()
-            val h = min(r.height * zoomLevel, 2800f).toInt()
-            hiRes = renderer.render(page, w, h)
+            val pw = min(r.width * zoomLevel, 2048f).toInt() / step
+            val ph = min(r.height * zoomLevel, 2800f).toInt()
+            hiRes = loadUnit(renderer, page / step, step, pw.coerceAtLeast(1), ph.coerceAtLeast(1))
         }
     }
 
-    // ---- অগ্রগতি সংরক্ষণ ----
     LaunchedEffect(page) { repo.saveProgress(book.id, page) }
 
-    // ---- Controls নিজে থেকে লুকানো ----
     LaunchedEffect(controls, controlsTick) {
         if (controls) {
             delay(4000)
@@ -256,7 +284,6 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
         }
     }
 
-    // ---- Fullscreen ----
     DisposableEffect(fullscreen) {
         val window = (view.context as? Activity)?.window
         val ctrl = window?.let { WindowCompat.getInsetsController(it, view) }
@@ -279,14 +306,15 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
 
     fun makeCurl(forward: Boolean, pos: Offset): CurlUi? {
         val r = pageRect ?: return null
-        if (forward && page >= count - 1) return null
-        if (!forward && page <= 0) return null
+        val u = page / step
+        if (forward && u >= unitCount - 1) return null
+        if (!forward && u <= 0) return null
         val bottom = pos.y > size.height / 2f
         val cornerY = if (bottom) r.bottom else r.top
         return if (forward) {
-            CurlUi(page, page + 1, Offset(r.right, cornerY), bottom, true)
+            CurlUi(u, u + 1, Offset(r.right, cornerY), bottom, true)
         } else {
-            CurlUi(page - 1, page, Offset(r.left - r.width, cornerY), bottom, false)
+            CurlUi(u - 1, u, Offset(r.left - r.width, cornerY), bottom, false)
         }
     }
 
@@ -306,7 +334,7 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                 val arc = (if (c.bottom) -1f else 1f) * sin(PI * t).toFloat() * r.height * 0.06f
                 curl = c.copy(finger = Offset(lerp(from.x, target.x, t), lerp(from.y, target.y, t) + arc))
             }
-            if (complete) page = if (c.forward) page + 1 else page - 1
+            if (complete) page = (if (c.forward) c.under else c.top) * step
             curl = null
             animating = false
         }
@@ -314,10 +342,11 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
 
     fun autoTurn(forward: Boolean, pos: Offset) {
         if (animating || curl != null) return
-        if (forward && page >= count - 1) return
-        if (!forward && page <= 0) return
+        val u = page / step
+        if (forward && u >= unitCount - 1) return
+        if (!forward && u <= 0) return
         if (animMode == AnimMode.OFF) {
-            page += if (forward) 1 else -1
+            page = (if (forward) u + 1 else u - 1) * step
             return
         }
         val c = makeCurl(forward, pos) ?: return
@@ -346,12 +375,15 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
     }
 
     // ---------------- UI ----------------
-    Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {
+    val barColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)
+    val onBar = MaterialTheme.colorScheme.onSurface
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { size = it }
-                .pointerInput(pageRect, count, animMode) {
+                .pointerInput(pageRect, count, animMode, step) {
                     val r = pageRect ?: return@pointerInput
                     val slop = viewConfiguration.touchSlop
                     var lastTapTime = 0L
@@ -435,7 +467,6 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                             }
                         } while (event.changes.any { it.pressed })
 
-                        // ---- আঙুল তোলার পর ----
                         if (dragging) {
                             val c = curl
                             if (c != null && !animating) {
@@ -449,8 +480,9 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                             }
                         } else if (offSwipe) {
                             if (abs(offDx) > size.width * 0.15f) {
-                                if (offDx < 0 && page < count - 1) page += 1
-                                if (offDx > 0 && page > 0) page -= 1
+                                val u = page / step
+                                if (offDx < 0 && u < unitCount - 1) page = (u + 1) * step
+                                if (offDx > 0 && u > 0) page = (u - 1) * step
                             }
                         } else if (!moved && !zoomMode) {
                             val now = System.currentTimeMillis()
@@ -458,13 +490,8 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                             if (now - lastTapTime < 280L && (pos - lastTapPos).getDistance() < 90f) {
                                 pendingTap?.cancel()
                                 lastTapTime = 0L
-                                if (scale > 1.05f) {
-                                    scale = 1f
-                                    pan = Offset.Zero
-                                } else {
-                                    scale = 2.5f
-                                    pan = Offset.Zero
-                                }
+                                scale = if (scale > 1.05f) 1f else 2.5f
+                                pan = Offset.Zero
                             } else {
                                 lastTapTime = now
                                 lastTapPos = pos
@@ -488,12 +515,13 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                         nc.translate(pan.x, pan.y)
                         nc.scale(scale, scale, rf.centerX(), rf.centerY())
                     }
-                    val bmp = if (scale > 1.15f) (hiRes ?: pageBitmaps[page]) else pageBitmaps[page]
+                    val u = page / step
+                    val bmp = if (scale > 1.15f) (hiRes ?: unitBitmaps[u]) else unitBitmaps[u]
                     CurlRenderer.drawPage(nc, rf, bmp, PAPER)
                     nc.restore()
                 } else {
                     CurlRenderer.draw(
-                        nc, rf, pageBitmaps[c.top], pageBitmaps[c.under],
+                        nc, rf, unitBitmaps[c.top], unitBitmaps[c.under],
                         c.finger.x, c.finger.y, c.bottom, PAPER, shadowLen,
                     )
                 }
@@ -508,7 +536,8 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             Surface(
-                color = Color(0xE61B1B1B),
+                color = barColor,
+                contentColor = onBar,
                 modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } },
             ) {
                 Row(
@@ -525,11 +554,12 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                     )
                     IconButton(onClick = {
                         controlsTick++
-                        scope.launch { repo.toggleBookmark(book.id, page) }
+                        val target = (page / step) * step
+                        scope.launch { repo.toggleBookmark(book.id, target) }
                     }) {
                         Icon(
                             Icons.Filled.Star, "বুকমার্ক",
-                            tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color(0xFF777777),
+                            tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color(0xFF888888),
                         )
                     }
                     IconButton(onClick = { showBookmarks = true }) { Icon(Icons.Filled.List, "বুকমার্ক তালিকা") }
@@ -549,7 +579,8 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Surface(
-                color = Color(0xE61B1B1B),
+                color = barColor,
+                contentColor = onBar,
                 modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } },
             ) {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -668,12 +699,13 @@ private fun ReaderContent(book: BookEntity, renderer: PageRenderer, repo: BookRe
                     AnimMode.entries.forEach { m ->
                         FilterChip(
                             selected = animMode == m,
-                            onClick = {
-                                animMode = m
-                                prefs.edit().putString("anim", m.name).apply()
-                            },
+                            onClick = { settings.updateAnim(m) },
                             label = { Text(m.label) },
                         )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("দুই পৃষ্ঠা (ল্যান্ডস্কেপে)", Modifier.weight(1f))
+                        Switch(checked = settings.doublePage, onCheckedChange = { settings.updateDoublePage(it) })
                     }
                 }
             },

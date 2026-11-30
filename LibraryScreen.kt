@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -74,7 +75,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit) {
+fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -> Unit) {
     val books by vm.books.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
@@ -82,6 +83,7 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit) {
     val filter by vm.filter.collectAsStateWithLifecycle()
     val progress by vm.importProgress.collectAsStateWithLifecycle()
     val totalBytes by vm.totalBytes.collectAsStateWithLifecycle()
+    val recent by vm.recent.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snack = remember { SnackbarHostState() }
 
@@ -139,6 +141,10 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit) {
                                 text = { Text(if (grid) "লিস্ট ভিউ" else "গ্রিড ভিউ") },
                                 onClick = { vm.toggleGrid(); menuOpen = false },
                             )
+                            DropdownMenuItem(
+                                text = { Text("সেটিংস") },
+                                onClick = { menuOpen = false; onSettings() },
+                            )
                         }
                     }
                 },
@@ -176,6 +182,25 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
 
+            if (recent.isNotEmpty() && query.isBlank() && filter == StatusFilter.ALL) {
+                Text(
+                    "সম্প্রতি পড়া",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(recent, key = { it.id }) { b ->
+                        Column(Modifier.width(96.dp).clickable { onOpen(b.id) }) {
+                            Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
+                            Text(b.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             if (books.isEmpty()) {
                 EmptyState(hasQuery = query.isNotBlank() || filter != StatusFilter.ALL)
             } else if (grid) {
