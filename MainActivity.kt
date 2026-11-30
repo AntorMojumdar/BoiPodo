@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -111,18 +112,31 @@ class MainActivity : ComponentActivity() {
                             snackbarHost = { SnackbarHost(snack) },
                             bottomBar = {
                                 if (sub.isEmpty()) {
-                                    NavigationBar {
+                                    NavigationBar(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        tonalElevation = 0.dp,
+                                    ) {
+                                        val itemColors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                         NavigationBarItem(
                                             selected = tab == "library", onClick = { tab = "library" },
                                             icon = { Icon(Icons.Filled.List, null) }, label = { Text("লাইব্রেরি") },
+                                            colors = itemColors,
                                         )
                                         NavigationBarItem(
                                             selected = tab == "discover", onClick = { tab = "discover" },
                                             icon = { Icon(Icons.Filled.Search, null) }, label = { Text("আবিষ্কার") },
+                                            colors = itemColors,
                                         )
                                         NavigationBarItem(
                                             selected = tab == "settings", onClick = { tab = "settings" },
                                             icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("সেটিংস") },
+                                            colors = itemColors,
                                         )
                                     }
                                 }

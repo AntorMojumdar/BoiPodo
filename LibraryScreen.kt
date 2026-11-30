@@ -121,7 +121,12 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
-                        Text("বইপড়ো", color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "বইপড়ো",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
                     }
                 },
                 actions = {

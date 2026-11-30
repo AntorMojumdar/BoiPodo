@@ -143,7 +143,14 @@ fun DiscoverScreen(
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
             TopAppBar(
-                title = { Text("আবিষ্কার", color = MaterialTheme.colorScheme.primary) },
+                title = {
+                    Text(
+                        "আবিষ্কার",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                },
                 actions = {
                     TextButton(onClick = onOpenDownloads) {
                         Text(if (activeCount > 0) "ডাউনলোড ($activeCount)" else "ডাউনলোড")
