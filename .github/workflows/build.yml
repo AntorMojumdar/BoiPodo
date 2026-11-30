@@ -13,56 +13,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Organize project structure
-        run: |
-          set -e
-          JAVA=app/src/main/java
-          RES=app/src/main/res
-          mkdir -p app/src/main
-
-          # Kotlin ফাইল: package লাইন দেখে সঠিক ফোল্ডারে
-          for f in *.kt; do
-            [ -f "$f" ] || continue
-            pkg=$(grep -m1 '^package ' "$f" | sed 's/package //; s/\r//' | tr '.' '/')
-            mkdir -p "$JAVA/$pkg"
-            mv "$f" "$JAVA/$pkg/"
-          done
-
-          # XML ফাইল: ধরন দেখে সঠিক ফোল্ডারে
-          for f in *.xml; do
-            [ -f "$f" ] || continue
-            if grep -q '<manifest' "$f"; then
-              mv "$f" app/src/main/AndroidManifest.xml
-            elif grep -q '<resources' "$f"; then
-              mkdir -p $RES/values && mv "$f" $RES/values/
-            elif grep -q '<vector' "$f"; then
-              mkdir -p $RES/drawable && mv "$f" $RES/drawable/
-            elif grep -q '<adaptive-icon' "$f"; then
-              mkdir -p $RES/mipmap-anydpi-v26 && mv "$f" $RES/mipmap-anydpi-v26/
-            fi
-          done
-
-          # root build ফাইলে প্লাগিন লাগে না (ভার্সন settings.gradle.kts-এ আছে)
-          echo "// plugin versions are defined in settings.gradle.kts" > build.gradle.kts
-
-          # app মডিউলের কনফিগ ও স্থায়ী Debug Key
-          if [ -f app-build.gradle.kts ]; then
-            mv app-build.gradle.kts app/build.gradle.kts
-          fi
-          if [ -f debug.keystore ]; then
-            mv debug.keystore app/debug.keystore
-          fi
-
-          if [ ! -f app/build.gradle.kts ]; then
-            echo "ERROR: app-build.gradle.kts রিপোতে আপলোড করা হয়নি"
-            exit 1
-          fi
-          if [ ! -f app/debug.keystore ]; then
-            echo "ERROR: debug.keystore রিপোতে আপলোড করা হয়নি"
-            exit 1
-          fi
-
-          echo "--- প্রজেক্ট কাঠামো ---"
-          find app -type f | sort
+        run: bash organize.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
