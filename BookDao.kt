@@ -15,6 +15,12 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE sha256 = :hash LIMIT 1")
     suspend fun findByHash(hash: String): BookEntity?
 
+    @Query("SELECT * FROM books WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): BookEntity?
+
+    @Query("UPDATE books SET lastPage = :page, lastOpenedAt = :time WHERE id = :id")
+    suspend fun saveProgress(id: Long, page: Int, time: Long)
+
     @Insert
     suspend fun insert(book: BookEntity): Long
 

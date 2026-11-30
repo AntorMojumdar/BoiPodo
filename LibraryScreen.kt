@@ -74,7 +74,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(vm: LibraryViewModel) {
+fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit) {
     val books by vm.books.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
@@ -186,7 +186,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(books, key = { it.id }) { b ->
-                        GridBook(b, onOpen = { details = b }, onEdit = { editing = b }, onRemove = { removing = b })
+                        GridBook(b, onOpen = { onOpen(b.id) }, onDetails = { details = b }, onEdit = { editing = b }, onRemove = { removing = b })
                     }
                 }
             } else {
@@ -195,7 +195,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(books, key = { it.id }) { b ->
-                        ListBook(b, onOpen = { details = b }, onEdit = { editing = b }, onRemove = { removing = b })
+                        ListBook(b, onOpen = { onOpen(b.id) }, onDetails = { details = b }, onEdit = { editing = b }, onRemove = { removing = b })
                     }
                 }
             }
@@ -216,15 +216,14 @@ fun LibraryScreen(vm: LibraryViewModel) {
                     Text("অগ্রগতি: ${b.progressPercent}%")
                     Text("যোগ করা: ${df.format(Date(b.addedAt))}")
                     Text(if (b.lastOpenedAt == 0L) "শেষ পড়া: এখনো খোলা হয়নি" else "শেষ পড়া: ${df.format(Date(b.lastOpenedAt))}")
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "বই পড়ার স্ক্রিন (Page Curl সহ) ধাপ ২-এ আসছে।",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
                 }
             },
-            confirmButton = { TextButton(onClick = { details = null }) { Text("ঠিক আছে") } },
+            confirmButton = {
+                TextButton(onClick = { details = null; onOpen(b.id) }) {
+                    Text(if (b.lastOpenedAt == 0L) "পড়া শুরু করুন" else "পড়া চালিয়ে যান")
+                }
+            },
+            dismissButton = { TextButton(onClick = { details = null }) { Text("বন্ধ") } },
         )
     }
 
@@ -289,11 +288,12 @@ private fun EmptyState(hasQuery: Boolean) {
 }
 
 @Composable
-private fun BookMenu(onEdit: () -> Unit, onRemove: () -> Unit) {
+private fun BookMenu(onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "অ্যাকশন") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("বইয়ের তথ্য") }, onClick = { open = false; onDetails() })
             DropdownMenuItem(text = { Text("সম্পাদনা / নাম বদল") }, onClick = { open = false; onEdit() })
             DropdownMenuItem(text = { Text("সরান") }, onClick = { open = false; onRemove() })
         }
@@ -301,7 +301,7 @@ private fun BookMenu(onEdit: () -> Unit, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun GridBook(b: BookEntity, onOpen: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
+private fun GridBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     Column(Modifier.clickable(onClick = onOpen)) {
         Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
         Spacer(Modifier.height(6.dp))
@@ -314,14 +314,14 @@ private fun GridBook(b: BookEntity, onOpen: () -> Unit, onEdit: () -> Unit, onRe
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            BookMenu(onEdit, onRemove)
+            BookMenu(onDetails, onEdit, onRemove)
         }
         LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun ListBook(b: BookEntity, onOpen: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
+private fun ListBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
         Cover(b.coverPath, Modifier.width(64.dp).aspectRatio(0.7f))
         Spacer(Modifier.width(12.dp))
@@ -338,7 +338,7 @@ private fun ListBook(b: BookEntity, onOpen: () -> Unit, onEdit: () -> Unit, onRe
             Spacer(Modifier.height(4.dp))
             LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
         }
-        BookMenu(onEdit, onRemove)
+        BookMenu(onDetails, onEdit, onRemove)
     }
 }
 

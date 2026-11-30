@@ -6,7 +6,7 @@ Offline, বিনামূল্যে, Privacy-focused Android PDF Reader।
 
 **Application ID:** `com.antor.boipodo` (স্থায়ী, কখনো বদলাবেন না)
 
-## বর্তমান অবস্থা — ধাপ ১
+## বর্তমান অবস্থা — ধাপ ২
 
 | ফিচার | অবস্থা |
 |---|---|
@@ -15,7 +15,9 @@ Offline, বিনামূল্যে, Privacy-focused Android PDF Reader।
 | Bookshelf (Grid/List, Search, Sort, Filter, Edit, Remove) | লেখা হয়েছে, টেস্ট হয়নি |
 | Room Database + Migration কাঠামো | লেখা হয়েছে, টেস্ট হয়নি |
 | GitHub Actions Debug APK Build | লেখা হয়েছে, এখনো চালানো হয়নি |
-| Reader / Page Curl, Bookmark, Theme, Update Checker | **এখনো তৈরি হয়নি** (ধাপ ২–৪) |
+| Reader: Page Curl, Drag/Swipe/Tap, Zoom, Page Slider, Go to Page | লেখা হয়েছে, টেস্ট হয়নি |
+| Bookmark, Reading Progress, Resume, Fullscreen, Animation Settings | লেখা হয়েছে, টেস্ট হয়নি |
+| Double Page Mode, Light/Sepia Theme, Settings Screen, Update Checker | **এখনো তৈরি হয়নি** (ধাপ ৩–৪) |
 
 ## মোবাইল থেকে Build
 

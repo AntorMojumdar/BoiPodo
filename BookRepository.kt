@@ -19,7 +19,37 @@ sealed interface ImportResult {
 
 class BookRepository(private val context: Context) {
     private val dao = AppDatabase.get(context).bookDao()
+    private val bookmarkDao = AppDatabase.get(context).bookmarkDao()
     val books = dao.observeAll()
+
+    suspend fun getBook(id: Long): BookEntity? = withContext(Dispatchers.IO) { dao.getById(id) }
+
+    suspend fun saveProgress(id: Long, page: Int) {
+        withContext(Dispatchers.IO) { dao.saveProgress(id, page, System.currentTimeMillis()) }
+    }
+
+    fun observeBookmarks(bookId: Long) = bookmarkDao.observe(bookId)
+
+    suspend fun toggleBookmark(bookId: Long, page: Int) {
+        withContext(Dispatchers.IO) {
+            if (bookmarkDao.countAt(bookId, page) > 0) {
+                bookmarkDao.deleteAt(bookId, page)
+            } else {
+                bookmarkDao.insert(
+                    BookmarkEntity(
+                        bookId = bookId,
+                        page = page,
+                        title = "পৃষ্ঠা ${page + 1}",
+                        createdAt = System.currentTimeMillis(),
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun deleteBookmark(id: Long) {
+        withContext(Dispatchers.IO) { bookmarkDao.deleteById(id) }
+    }
 
     private val booksDir get() = File(context.filesDir, "books").apply { mkdirs() }
     private val coversDir get() = File(context.filesDir, "covers").apply { mkdirs() }
@@ -88,6 +118,7 @@ class BookRepository(private val context: Context) {
     /** লাইব্রেরি থেকে সরায় এবং অ্যাপের ভেতরের কপি মোছে। আপনার মূল PDF অক্ষত থাকে। */
     suspend fun remove(book: BookEntity) = withContext(Dispatchers.IO) {
         dao.delete(book)
+        bookmarkDao.deleteForBook(book.id)
         File(book.filePath).delete()
         book.coverPath?.let { File(it).delete() }
     }
