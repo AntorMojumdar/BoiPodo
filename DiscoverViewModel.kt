@@ -45,7 +45,7 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
     private var searchJob: Job? = null
     private var resolveJob: Job? = null
 
-    private fun offlineMsg() = "ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।"
+    private fun offlineMsg() = tr("ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।")
 
     fun searchFor(q: String) { query.value = q; search() }
 
@@ -72,7 +72,7 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 error.value = if (!Net.isOnline(getApplication())) offlineMsg()
-                else "উৎসগুলো থেকে ফল আনা যায়নি। একটু পরে আবার চেষ্টা করুন।"
+                else tr("উৎসগুলো থেকে ফল আনা যায়নি। একটু পরে আবার চেষ্টা করুন।")
             } finally {
                 loading.value = false
             }
@@ -93,7 +93,7 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                messages.emit("আরও ফল আনা যায়নি")
+                messages.emit(tr("আরও ফল আনা যায়নি"))
             } finally {
                 loadingMore.value = false
             }
@@ -146,7 +146,7 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                details.value = DetailsUi(book, false, if (!Net.isOnline(getApplication())) offlineMsg() else "ফাইলের তথ্য আনা যায়নি")
+                details.value = DetailsUi(book, false, if (!Net.isOnline(getApplication())) offlineMsg() else tr("ফাইলের তথ্য আনা যায়নি"))
             }
         }
     }
@@ -168,17 +168,17 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    messages.emit("ফাইলের তথ্য আনা যায়নি, আবার চেষ্টা করুন"); return@launch
+                    messages.emit(tr("ফাইলের তথ্য আনা যায়নি, আবার চেষ্টা করুন")); return@launch
                 }
             }
             val file = (if (type != null) ready.files.firstOrNull { it.type == type }
             else ready.files.firstOrNull { it.type == FormatType.PDF } ?: ready.files.firstOrNull())
-            if (file == null) { messages.emit("এই ফরম্যাটে ফাইল পাওয়া যায়নি"); return@launch }
+            if (file == null) { messages.emit(tr("এই ফরম্যাটে ফাইল পাওয়া যায়নি")); return@launch }
             when (val r = downloader.enqueue(ready, file)) {
-                is EnqueueResult.Added -> messages.emit("“${ready.title}” ডাউনলোড কিউতে যোগ হয়েছে")
-                is EnqueueResult.Resumed -> messages.emit("ডাউনলোড আবার শুরু হয়েছে")
-                is EnqueueResult.AlreadyQueued -> messages.emit("এটি আগে থেকেই ডাউনলোড হচ্ছে বা কিউতে আছে")
-                is EnqueueResult.AlreadyDownloaded -> messages.emit("এই বইটি আগেই ডাউনলোড করা আছে")
+                is EnqueueResult.Added -> messages.emit(tr("“{0}” ডাউনলোড কিউতে যোগ হয়েছে", ready.title))
+                is EnqueueResult.Resumed -> messages.emit(tr("ডাউনলোড আবার শুরু হয়েছে"))
+                is EnqueueResult.AlreadyQueued -> messages.emit(tr("এটি আগে থেকেই ডাউনলোড হচ্ছে বা কিউতে আছে"))
+                is EnqueueResult.AlreadyDownloaded -> messages.emit(tr("এই বইটি আগেই ডাউনলোড করা আছে"))
                 is EnqueueResult.Rejected -> messages.emit(r.reason)
             }
         }

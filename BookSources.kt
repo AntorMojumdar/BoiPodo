@@ -1,5 +1,6 @@
 package com.antor.boipodo.discover
 
+import com.antor.boipodo.ui.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -115,11 +116,11 @@ class IaSource : BookSource {
     suspend fun resolve(book: DiscoverBook): ResolveOutcome {
         val id = book.key.removePrefix("ia:")
         val json = JSONObject(Net.getText("https://archive.org/metadata/${enc(id)}"))
-        val meta = json.optJSONObject("metadata") ?: return ResolveOutcome.Unavailable("উৎসে বইটির তথ্য পাওয়া যায়নি")
+        val meta = json.optJSONObject("metadata") ?: return ResolveOutcome.Unavailable(tr("উৎসে বইটির তথ্য পাওয়া যায়নি"))
         if (meta.text("access-restricted-item").equals("true", true) || json.optBoolean("is_dark", false)) {
-            return ResolveOutcome.Unavailable("এই বইটি এখন ডাউনলোডের জন্য উন্মুক্ত নয়")
+            return ResolveOutcome.Unavailable(tr("এই বইটি এখন ডাউনলোডের জন্য উন্মুক্ত নয়"))
         }
-        val files = json.optJSONArray("files") ?: return ResolveOutcome.Unavailable("কোনো ফাইল পাওয়া যায়নি")
+        val files = json.optJSONArray("files") ?: return ResolveOutcome.Unavailable(tr("কোনো ফাইল পাওয়া যায়নি"))
 
         var pdf: BookFile? = null
         var pdfRank = Int.MAX_VALUE
@@ -150,7 +151,7 @@ class IaSource : BookSource {
             }
         }
         val list = listOfNotNull(pdf, epub)
-        if (list.isEmpty()) return ResolveOutcome.Unavailable("PDF বা EPUB ফাইল পাওয়া যায়নি")
+        if (list.isEmpty()) return ResolveOutcome.Unavailable(tr("PDF বা EPUB ফাইল পাওয়া যায়নি"))
         return ResolveOutcome.Ready(
             book.copy(
                 files = list,
@@ -173,8 +174,7 @@ class OpenLibrarySource : BookSource {
             if (query.isBlank()) return emptyList()
             "q=${enc(query)}"
         }
-        var url = "https://openlibrary.org/search.json?$base&has_fulltext=true&limit=$pageSize&page=$page" +
-            "&fields=key,title,author_name,cover_i,ia,public_scan_b,language,first_publish_year"
+        var url = "https://openlibrary.org/search.json?$base&has_fulltext=true&limit=$pageSize&page=$page&fields=key,title,author_name,cover_i,ia,public_scan_b,language,first_publish_year"
         if (f.author.isNotBlank()) url += "&author=${enc(f.author)}"
         if (f.lang != LangFilter.ALL) url += "&language=${f.lang.iso3}"
         val docs = JSONObject(Net.getText(url)).optJSONArray("docs") ?: return emptyList()

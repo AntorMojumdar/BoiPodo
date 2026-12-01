@@ -1,5 +1,6 @@
 package com.antor.boipodo.discover
 
+import com.antor.boipodo.ui.tr
 import android.content.Context
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -66,6 +67,6 @@ class DiscoverRepository(private val ctx: Context) {
         if (book.files.isNotEmpty()) return ResolveOutcome.Ready(book)
         if (!Net.isOnline(ctx)) throw IOException("offline")
         return if (book.key.startsWith("ia:")) ia.resolve(book)
-        else ResolveOutcome.Unavailable("এই উৎসের ফাইল পাওয়া যায়নি")
+        else ResolveOutcome.Unavailable(tr("এই উৎসের ফাইল পাওয়া যায়নি"))
     }
 }

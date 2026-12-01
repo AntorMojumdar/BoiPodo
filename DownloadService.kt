@@ -1,5 +1,6 @@
 package com.antor.boipodo.download
 
+import com.antor.boipodo.ui.tr
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,10 +33,10 @@ class DownloadService : Service() {
         fun createChannels(ctx: Context) {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(
-                NotificationChannel(BookDownloader.CH_PROGRESS, "ডাউনলোডের অগ্রগতি", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(BookDownloader.CH_PROGRESS, tr("ডাউনলোডের অগ্রগতি"), NotificationManager.IMPORTANCE_LOW)
             )
             nm.createNotificationChannel(
-                NotificationChannel(BookDownloader.CH_DONE, "ডাউনলোড সম্পন্ন/ব্যর্থ", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(BookDownloader.CH_DONE, tr("ডাউনলোড সম্পন্ন/ব্যর্থ"), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
 
@@ -59,13 +60,13 @@ class DownloadService : Service() {
             )
             return NotificationCompat.Builder(ctx, BookDownloader.CH_PROGRESS)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle(if (active.size > 1) "${active.size}টি বই ডাউনলোড হচ্ছে" else "বই ডাউনলোড হচ্ছে")
+                .setContentTitle(if (active.size > 1) tr("{0}টি বই ডাউনলোড হচ্ছে", active.size) else tr("বই ডাউনলোড হচ্ছে"))
                 .setContentText(first?.title ?: "")
                 .setProgress(100, pct, first == null || first.total <= 0)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setContentIntent(open)
-                .addAction(0, "সব বিরতি", pause)
+                .addAction(0, tr("সব বিরতি"), pause)
                 .build()
         }
     }

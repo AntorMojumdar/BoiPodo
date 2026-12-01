@@ -69,8 +69,8 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
             TopAppBar(
-                title = { Text("ডাউনলোড") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "পিছনে") } },
+                title = { Text(tr("ডাউনলোড")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, tr("পিছনে")) } },
             )
         },
     ) { padding ->
@@ -81,20 +81,20 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
         ) {
             item {
                 Text(
-                    "ডাউনলোড ফোল্ডারে ব্যবহৃত: ${Formatter.formatShortFileSize(context, dl.downloadsFolderBytes())}",
+                    tr("ডাউনলোড ফোল্ডারে ব্যবহৃত: {0}", Formatter.formatShortFileSize(context, dl.downloadsFolderBytes())),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (items.isEmpty()) {
-                item { StateMessage("⬇️", "কোনো ডাউনলোড নেই", "“আবিষ্কার” ট্যাব থেকে বই খুঁজে ডাউনলোড করুন।") }
+                item { StateMessage("⬇️", tr("কোনো ডাউনলোড নেই"), tr("“আবিষ্কার” ট্যাব থেকে বই খুঁজে ডাউনলোড করুন।")) }
             }
             if (queue.isNotEmpty()) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("চলমান ও বিরতি", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { dl.pauseAll() }) { Text("সব বিরতি") }
-                        TextButton(onClick = { dl.resumeAll() }) { Text("সব চালু") }
+                        Text(tr("চলমান ও বিরতি"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { dl.pauseAll() }) { Text(tr("সব বিরতি")) }
+                        TextButton(onClick = { dl.resumeAll() }) { Text(tr("সব চালু")) }
                     }
                 }
                 items(queue, key = { it.id }) { it ->
@@ -107,9 +107,9 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             when (it.status) {
-                                DlStatus.QUEUED -> Text("কিউতে অপেক্ষা…")
+                                DlStatus.QUEUED -> Text(tr("কিউতে অপেক্ষা…"))
                                 DlStatus.VERIFYING -> {
-                                    Text("যাচাই ও লাইব্রেরিতে যোগ হচ্ছে…")
+                                    Text(tr("যাচাই ও লাইব্রেরিতে যোগ হচ্ছে…"))
                                     LinearProgressIndicator(Modifier.fillMaxWidth())
                                 }
                                 DlStatus.DOWNLOADING -> {
@@ -118,17 +118,17 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
                                     if (it.total > 0) LinearProgressIndicator(progress = { it.progress }, modifier = Modifier.fillMaxWidth())
                                     else LinearProgressIndicator(Modifier.fillMaxWidth())
                                 }
-                                else -> Text("বিরতিতে — ${Formatter.formatShortFileSize(context, it.downloaded)} নামানো হয়েছে")
+                                else -> Text(tr("বিরতিতে — {0} নামানো হয়েছে", Formatter.formatShortFileSize(context, it.downloaded)))
                             }
                             it.error?.let { e -> Text(e, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 when (it.status) {
-                                    DlStatus.PAUSED -> OutlinedButton(onClick = { dl.resume(it.id) }) { Text("চালু") }
-                                    DlStatus.QUEUED, DlStatus.DOWNLOADING -> OutlinedButton(onClick = { dl.pause(it.id) }) { Text("বিরতি") }
+                                    DlStatus.PAUSED -> OutlinedButton(onClick = { dl.resume(it.id) }) { Text(tr("চালু")) }
+                                    DlStatus.QUEUED, DlStatus.DOWNLOADING -> OutlinedButton(onClick = { dl.pause(it.id) }) { Text(tr("বিরতি")) }
                                     else -> {}
                                 }
                                 if (it.status != DlStatus.VERIFYING) {
-                                    TextButton(onClick = { dl.cancel(it.id) }) { Text("বাতিল") }
+                                    TextButton(onClick = { dl.cancel(it.id) }) { Text(tr("বাতিল")) }
                                 }
                             }
                         }
@@ -138,26 +138,26 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
             if (history.isNotEmpty()) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("ইতিহাস", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { confirmClear = true }) { Text("ইতিহাস মুছুন") }
+                        Text(tr("ইতিহাস"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { confirmClear = true }) { Text(tr("ইতিহাস মুছুন")) }
                     }
                 }
                 items(history, key = { it.id }) { it ->
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(it.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                            val okText = if (it.status == DlStatus.COMPLETED) "সম্পন্ন" else "ব্যর্থ"
+                            val okText = if (it.status == DlStatus.COMPLETED) tr("সম্পন্ন") else tr("ব্যর্থ")
                             Text(
                                 "$okText · ${it.format.label} · ${df.format(Date(it.finishedAt))}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (it.status == DlStatus.FAILED) {
-                                Text(it.error ?: "ডাউনলোড ব্যর্থ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                Text(it.error ?: tr("ডাউনলোড ব্যর্থ"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (it.status == DlStatus.FAILED) {
-                                    Button(onClick = { dl.resume(it.id) }) { Text("আবার চেষ্টা") }
+                                    Button(onClick = { dl.resume(it.id) }) { Text(tr("আবার চেষ্টা")) }
                                 } else {
                                     val lib = it.libraryBookId
                                     val canOpen = (lib != null && lib in libraryIds) || (it.filePath != null && File(it.filePath).exists())
@@ -165,14 +165,14 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
                                         Button(onClick = {
                                             if (lib != null && lib in libraryIds) onOpenBook(lib)
                                             else if (it.filePath != null && !openFileExternally(context, File(it.filePath), it.format.mime)) {
-                                                dl.events.tryEmit("EPUB খোলার মতো কোনো অ্যাপ পাওয়া যায়নি")
+                                                dl.events.tryEmit(tr("EPUB খোলার মতো কোনো অ্যাপ পাওয়া যায়নি"))
                                             }
-                                        }) { Text(if (lib != null) "পড়ুন" else "খুলুন") }
+                                        }) { Text(if (lib != null) tr("পড়ুন") else tr("খুলুন")) }
                                     } else {
-                                        Text("ফাইল আর নেই", style = MaterialTheme.typography.bodySmall)
+                                        Text(tr("ফাইল আর নেই"), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
-                                TextButton(onClick = { removing = it }) { Text("সরান") }
+                                TextButton(onClick = { removing = it }) { Text(tr("সরান")) }
                             }
                         }
                     }
@@ -184,28 +184,28 @@ fun DownloadsScreen(libraryIds: Set<Long>, onBack: () -> Unit, onOpenBook: (Long
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("ইতিহাস মুছবেন?") },
-            text = { Text("শুধু ডাউনলোডের তালিকা মুছবে। লাইব্রেরির বই ও ডাউনলোড করা EPUB ফাইল থাকবে।") },
-            confirmButton = { TextButton(onClick = { dl.clearHistory(); confirmClear = false }) { Text("মুছুন") } },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("বাতিল") } },
+            title = { Text(tr("ইতিহাস মুছবেন?")) },
+            text = { Text(tr("শুধু ডাউনলোডের তালিকা মুছবে। লাইব্রেরির বই ও ডাউনলোড করা EPUB ফাইল থাকবে।")) },
+            confirmButton = { TextButton(onClick = { dl.clearHistory(); confirmClear = false }) { Text(tr("মুছুন")) } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(tr("বাতিল")) } },
         )
     }
     removing?.let { r ->
         val hasFile = r.filePath != null && File(r.filePath).exists()
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("তালিকা থেকে সরাবেন?") },
+            title = { Text(tr("তালিকা থেকে সরাবেন?")) },
             text = {
                 Text(
-                    if (hasFile) "এন্ট্রিটি সরবে। চাইলে ডাউনলোড করা ফাইলও ফোন থেকে মুছতে পারেন।"
-                    else "শুধু এই এন্ট্রিটি ইতিহাস থেকে সরবে। লাইব্রেরির বই অক্ষত থাকবে।"
+                    if (hasFile) tr("এন্ট্রিটি সরবে। চাইলে ডাউনলোড করা ফাইলও ফোন থেকে মুছতে পারেন।")
+                    else tr("শুধু এই এন্ট্রিটি ইতিহাস থেকে সরবে। লাইব্রেরির বই অক্ষত থাকবে।")
                 )
             },
-            confirmButton = { TextButton(onClick = { dl.removeRecord(r.id, false); removing = null }) { Text("শুধু এন্ট্রি") } },
+            confirmButton = { TextButton(onClick = { dl.removeRecord(r.id, false); removing = null }) { Text(tr("শুধু এন্ট্রি")) } },
             dismissButton = {
                 Row {
-                    if (hasFile) TextButton(onClick = { dl.removeRecord(r.id, true); removing = null }) { Text("ফাইলসহ মুছুন") }
-                    TextButton(onClick = { removing = null }) { Text("বাতিল") }
+                    if (hasFile) TextButton(onClick = { dl.removeRecord(r.id, true); removing = null }) { Text(tr("ফাইলসহ মুছুন")) }
+                    TextButton(onClick = { removing = null }) { Text(tr("বাতিল")) }
                 }
             },
         )

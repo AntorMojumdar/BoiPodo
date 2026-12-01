@@ -1,5 +1,6 @@
 package com.antor.boipodo.data
 
+import com.antor.boipodo.ui.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -39,7 +40,7 @@ class BookRepository(private val context: Context) {
                     BookmarkEntity(
                         bookId = bookId,
                         page = page,
-                        title = "পৃষ্ঠা ${page + 1}",
+                        title = tr("পৃষ্ঠা {0}", page + 1),
                         createdAt = System.currentTimeMillis(),
                     )
                 )
@@ -61,7 +62,7 @@ class BookRepository(private val context: Context) {
         try {
             val md = MessageDigest.getInstance("SHA-256")
             val input = context.contentResolver.openInputStream(uri)
-                ?: return@withContext ImportResult.Failed(name, "ফাইলটি খোলা যায়নি")
+                ?: return@withContext ImportResult.Failed(name, tr("ফাইলটি খোলা যায়নি"))
             input.use { inp ->
                 tmp.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
@@ -85,7 +86,7 @@ class BookRepository(private val context: Context) {
             info.cover.recycle()
 
             val title = name.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "")
-                .replace('_', ' ').trim().ifEmpty { "নামহীন বই" }
+                .replace('_', ' ').trim().ifEmpty { tr("নামহীন বই") }
             dao.insert(
                 BookEntity(
                     title = title,
@@ -101,13 +102,13 @@ class BookRepository(private val context: Context) {
             ImportResult.Added(title)
         } catch (e: SecurityException) {
             tmp.delete()
-            ImportResult.Failed(name, "পাসওয়ার্ড-সুরক্ষিত PDF (এখনো সমর্থিত নয়)")
+            ImportResult.Failed(name, tr("পাসওয়ার্ড-সুরক্ষিত PDF (এখনো সমর্থিত নয়)"))
         } catch (e: IOException) {
             tmp.delete()
-            ImportResult.Failed(name, "ফাইলটি নষ্ট বা বৈধ PDF নয়")
+            ImportResult.Failed(name, tr("ফাইলটি নষ্ট বা বৈধ PDF নয়"))
         } catch (e: Exception) {
             tmp.delete()
-            ImportResult.Failed(name, "ইমপোর্ট করা যায়নি")
+            ImportResult.Failed(name, tr("ইমপোর্ট করা যায়নি"))
         }
     }
 
@@ -118,7 +119,7 @@ class BookRepository(private val context: Context) {
     suspend fun importDownloaded(src: File, fileName: String, title: String, author: String): Pair<ImportResult, Long?> =
         withContext(Dispatchers.IO) {
             val displayTitle = title.trim().ifEmpty { fileName.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "") }
-                .ifEmpty { "নামহীন বই" }
+                .ifEmpty { tr("নামহীন বই") }
             val dest = File(booksDir, "${UUID.randomUUID()}.pdf")
             try {
                 val md = MessageDigest.getInstance("SHA-256")
@@ -159,13 +160,13 @@ class BookRepository(private val context: Context) {
                 Pair(ImportResult.Added(displayTitle), id)
             } catch (e: SecurityException) {
                 dest.delete(); src.delete()
-                Pair(ImportResult.Failed(fileName, "পাসওয়ার্ড-সুরক্ষিত PDF"), null)
+                Pair(ImportResult.Failed(fileName, tr("পাসওয়ার্ড-সুরক্ষিত PDF")), null)
             } catch (e: IOException) {
                 dest.delete(); src.delete()
-                Pair(ImportResult.Failed(fileName, "ফাইলটি নষ্ট বা বৈধ PDF নয়"), null)
+                Pair(ImportResult.Failed(fileName, tr("ফাইলটি নষ্ট বা বৈধ PDF নয়")), null)
             } catch (e: Exception) {
                 dest.delete(); src.delete()
-                Pair(ImportResult.Failed(fileName, "লাইব্রেরিতে যোগ করা যায়নি"), null)
+                Pair(ImportResult.Failed(fileName, tr("লাইব্রেরিতে যোগ করা যায়নি")), null)
             }
         }
 

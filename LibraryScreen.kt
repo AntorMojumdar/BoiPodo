@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,24 +18,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,13 +48,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -60,41 +63,48 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.antor.boipodo.data.BookEntity
+import com.antor.boipodo.data.BookStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -> Unit, onDiscover: () -> Unit = {}) {
+fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onDiscover: () -> Unit = {}) {
     val books by vm.books.collectAsStateWithLifecycle()
+    val allBooks by vm.all.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
     val grid by vm.grid.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val progress by vm.importProgress.collectAsStateWithLifecycle()
     val totalBytes by vm.totalBytes.collectAsStateWithLifecycle()
-    val recent by vm.recent.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snack = remember { SnackbarHostState() }
 
-    var searching by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<BookEntity?>(null) }
     var editing by remember { mutableStateOf<BookEntity?>(null) }
     var removing by remember { mutableStateOf<BookEntity?>(null) }
+
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    val fabExpanded by remember(grid) {
+        derivedStateOf { if (grid) gridState.firstVisibleItemIndex == 0 else listState.firstVisibleItemIndex == 0 }
+    }
 
     LaunchedEffect(Unit) { vm.messages.collect { if (it.isNotBlank()) snack.showSnackbar(it) } }
 
@@ -106,117 +116,81 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
-            TopAppBar(
-                title = {
-                    if (searching) {
-                        TextField(
-                            value = query,
-                            onValueChange = { vm.query.value = it },
-                            placeholder = { Text("বই খুঁজুন") },
-                            singleLine = true,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
+            Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            "বইপড়ো",
+                            tr("লাইব্রেরি"),
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineMedium,
                         )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        if (searching) vm.query.value = ""
-                        searching = !searching
-                    }) {
-                        Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, "খুঁজুন")
+                        Text(
+                            tr("{0} টি বই · {1}", allBooks.size, Formatter.formatShortFileSize(context, totalBytes)),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, "আরও") }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, tr("সাজানোর ধরন")) }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             SortMode.entries.forEach { m ->
                                 DropdownMenuItem(
-                                    text = { Text((if (m == sort) "✓ " else "") + m.label) },
-                                    onClick = { vm.setSort(m); menuOpen = false },
+                                    text = { Text((if (m == sort) "✓ " else "") + tr(m.label)) },
+                                    onClick = { vm.setSort(m); sortMenu = false },
                                 )
                             }
-                            DropdownMenuItem(
-                                text = { Text(if (grid) "লিস্ট ভিউ" else "গ্রিড ভিউ") },
-                                onClick = { vm.toggleGrid(); menuOpen = false },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("সেটিংস") },
-                                onClick = { menuOpen = false; onSettings() },
-                            )
                         }
                     }
-                },
-            )
+                    IconButton(onClick = { vm.toggleGrid() }) {
+                        Icon(if (grid) Icons.Filled.ViewList else Icons.Filled.GridView, tr(if (grid) "লিস্ট ভিউ" else "গ্রিড ভিউ"))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                PillSearchField(
+                    value = query,
+                    onValueChange = { vm.query.value = it },
+                    placeholder = tr("বই খুঁজুন"),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusFilter.entries.forEach { f ->
+                        FilterChip(selected = filter == f, onClick = { vm.filter.value = f }, label = { Text(tr(f.label)) })
+                    }
+                }
+                progress?.let { (done, total) ->
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        tr("ইমপোর্ট হচ্ছে… {0} / {1}", done, total),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
+                expanded = fabExpanded,
                 icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("PDF যোগ করুন") },
+                text = { Text(tr("PDF যোগ করুন")) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            progress?.let { (done, total) ->
-                LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                Text(
-                    "ইমপোর্ট হচ্ছে… $done / $total",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-            Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusFilter.entries.forEach { f ->
-                    FilterChip(selected = filter == f, onClick = { vm.filter.value = f }, label = { Text(f.label) })
-                }
-            }
-            Text(
-                "সংরক্ষিত: ${Formatter.formatShortFileSize(context, totalBytes)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-
-            if (recent.isNotEmpty() && query.isBlank() && filter == StatusFilter.ALL) {
-                Text(
-                    "সম্প্রতি পড়া",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-                LazyRow(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(recent, key = { it.id }) { b ->
-                        Column(Modifier.width(96.dp).clickable { onOpen(b.id) }) {
-                            Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
-                            Text(b.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
             if (books.isEmpty()) {
                 EmptyState(hasQuery = query.isNotBlank() || filter != StatusFilter.ALL, onDiscover = onDiscover)
             } else if (grid) {
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(140.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp, 4.dp, 12.dp, 96.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     items(books, key = { it.id }) { b ->
                         GridBook(b, onOpen = { onOpen(b.id) }, onDetails = { details = b }, onEdit = { editing = b }, onRemove = { removing = b })
@@ -224,7 +198,8 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
                 }
             } else {
                 LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp, 4.dp, 12.dp, 96.dp),
+                    state = listState,
+                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(books, key = { it.id }) { b ->
@@ -242,21 +217,24 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
             title = { Text(b.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("লেখক: ${b.author.ifBlank { "অজানা (সম্পাদনা করে দিন)" }}")
-                    Text("ফাইল: ${b.fileName}")
-                    Text("মোট পৃষ্ঠা: ${b.pageCount}")
-                    Text("আকার: ${Formatter.formatShortFileSize(context, b.fileSize)}")
-                    Text("অগ্রগতি: ${b.progressPercent}%")
-                    Text("যোগ করা: ${df.format(Date(b.addedAt))}")
-                    Text(if (b.lastOpenedAt == 0L) "শেষ পড়া: এখনো খোলা হয়নি" else "শেষ পড়া: ${df.format(Date(b.lastOpenedAt))}")
+                    Text(tr("লেখক: {0}", b.author.ifBlank { tr("অজানা (সম্পাদনা করে দিন)") }))
+                    Text(tr("ফাইল: {0}", b.fileName))
+                    Text(tr("মোট পৃষ্ঠা: {0}", b.pageCount))
+                    Text(tr("আকার: {0}", Formatter.formatShortFileSize(context, b.fileSize)))
+                    Text(tr("অগ্রগতি: {0}%", b.progressPercent))
+                    Text(tr("যোগ করা: {0}", df.format(Date(b.addedAt))))
+                    Text(
+                        if (b.lastOpenedAt == 0L) tr("শেষ পড়া: এখনো খোলা হয়নি")
+                        else tr("শেষ পড়া: {0}", df.format(Date(b.lastOpenedAt)))
+                    )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { details = null; onOpen(b.id) }) {
-                    Text(if (b.lastOpenedAt == 0L) "পড়া শুরু করুন" else "পড়া চালিয়ে যান")
+                    Text(if (b.lastOpenedAt == 0L) tr("পড়া শুরু করুন") else tr("পড়া চালিয়ে যান"))
                 }
             },
-            dismissButton = { TextButton(onClick = { details = null }) { Text("বন্ধ") } },
+            dismissButton = { TextButton(onClick = { details = null }) { Text(tr("বন্ধ")) } },
         )
     }
 
@@ -265,34 +243,33 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Long) -> Unit, onSettings: () -
         var author by remember(b.id) { mutableStateOf(b.author) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("বইয়ের তথ্য সম্পাদনা") },
+            title = { Text(tr("বইয়ের তথ্য সম্পাদনা")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(title, { title = it }, label = { Text("নাম") }, singleLine = true)
-                    OutlinedTextField(author, { author = it }, label = { Text("লেখক") }, singleLine = true)
+                    OutlinedTextField(title, { title = it }, label = { Text(tr("নাম")) }, singleLine = true)
+                    OutlinedTextField(author, { author = it }, label = { Text(tr("লেখক")) }, singleLine = true)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { vm.edit(b, title, author); editing = null }) { Text("সংরক্ষণ") }
+                TextButton(onClick = { vm.edit(b, title, author); editing = null }) { Text(tr("সংরক্ষণ")) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("বাতিল") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(tr("বাতিল")) } },
         )
     }
 
     removing?.let { b ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("বইটি সরাবেন?") },
+            title = { Text(tr("বইটি সরাবেন?")) },
             text = {
                 Text(
-                    "“${b.title}” লাইব্রেরি থেকে সরে যাবে এবং অ্যাপের ভেতরের কপিটি মুছে যাবে, " +
-                        "সঙ্গে এর বুকমার্ক ও পড়ার অগ্রগতিও যাবে। আপনার ফোনের মূল PDF ফাইলটি মুছবে না।"
+                    tr("“{0}” লাইব্রেরি থেকে সরে যাবে এবং অ্যাপের ভেতরের কপিটি মুছে যাবে, সঙ্গে এর বুকমার্ক ও পড়ার অগ্রগতিও যাবে। আপনার ফোনের মূল PDF ফাইলটি মুছবে না।", b.title)
                 )
             },
             confirmButton = {
-                TextButton(onClick = { vm.remove(b); removing = null }) { Text("সরান") }
+                TextButton(onClick = { vm.remove(b); removing = null }) { Text(tr("সরান")) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("বাতিল") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("বাতিল")) } },
         )
     }
 }
@@ -304,21 +281,21 @@ private fun EmptyState(hasQuery: Boolean, onDiscover: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("📖", style = MaterialTheme.typography.displayMedium)
+        Text(if (hasQuery) "🔍" else "📖", style = MaterialTheme.typography.displayMedium)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (hasQuery) "কোনো বই মেলেনি" else "PDF নয়, বই পড়ো।",
+            if (hasQuery) tr("কোনো বই মেলেনি") else tr("PDF নয়, বই পড়ো।"),
             style = MaterialTheme.typography.titleLarge,
         )
         if (!hasQuery) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "নিচের “PDF যোগ করুন” বোতামে চেপে নিজের বই যোগ করুন, অথবা বৈধ উৎস থেকে নতুন বই খুঁজে নিন।",
+                tr("নিচের “PDF যোগ করুন” বোতামে চেপে নিজের বই যোগ করুন, অথবা বৈধ উৎস থেকে নতুন বই খুঁজে নিন।"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
-            androidx.compose.material3.FilledTonalButton(onClick = onDiscover) { Text("বই আবিষ্কার করুন") }
+            FilledTonalButton(onClick = onDiscover) { Text(tr("বই আবিষ্কার করুন")) }
         }
     }
 }
@@ -327,65 +304,104 @@ private fun EmptyState(hasQuery: Boolean, onDiscover: () -> Unit) {
 private fun BookMenu(onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "অ্যাকশন") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, tr("অ্যাকশন")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("বইয়ের তথ্য") }, onClick = { open = false; onDetails() })
-            DropdownMenuItem(text = { Text("সম্পাদনা / নাম বদল") }, onClick = { open = false; onEdit() })
-            DropdownMenuItem(text = { Text("সরান") }, onClick = { open = false; onRemove() })
+            DropdownMenuItem(text = { Text(tr("বইয়ের তথ্য")) }, onClick = { open = false; onDetails() })
+            DropdownMenuItem(text = { Text(tr("সম্পাদনা / নাম বদল")) }, onClick = { open = false; onEdit() })
+            DropdownMenuItem(text = { Text(tr("সরান")) }, onClick = { open = false; onRemove() })
         }
+    }
+}
+
+/** কভারের কোণে ছোট অগ্রগতি ব্যাজ: পড়ছি → "৩৬%", শেষ → "✓" (শুরু না হলে কিছু দেখায় না) */
+@Composable
+internal fun ProgressBadge(b: BookEntity, modifier: Modifier = Modifier) {
+    if (b.status == BookStatus.NOT_STARTED) return
+    val done = b.status == BookStatus.COMPLETED
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = if (done) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.68f),
+        contentColor = if (done) MaterialTheme.colorScheme.onPrimary else Color.White,
+    ) {
+        Text(
+            if (done) "✓" else "${b.progressPercent}%",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 
 @Composable
 private fun GridBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
-    Column(Modifier.clickable(onClick = onOpen).semantics(mergeDescendants = true) {}) {
-        Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
+    Column(Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onOpen).semantics(mergeDescendants = true) {}) {
+        Box {
+            Cover(b.coverPath, Modifier.fillMaxWidth().aspectRatio(0.7f))
+            ProgressBadge(b, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(b.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${b.pageCount} পৃষ্ঠা · ${b.progressPercent}%",
+                    if (b.author.isNotBlank()) b.author else tr("{0} পৃষ্ঠা", b.pageCount),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             BookMenu(onDetails, onEdit, onRemove)
         }
-        LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+        if (b.status == BookStatus.READING) {
+            LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
 private fun ListBook(b: BookEntity, onOpen: () -> Unit, onDetails: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Cover(b.coverPath, Modifier.width(64.dp).aspectRatio(0.7f))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(b.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            if (b.author.isNotBlank()) {
-                Text(b.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                Cover(b.coverPath, Modifier.width(64.dp).aspectRatio(0.7f))
+                ProgressBadge(b, Modifier.align(Alignment.BottomEnd).padding(4.dp))
             }
-            Text(
-                "${b.pageCount} পৃষ্ঠা · ${b.progressPercent}%",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-            LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(b.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                if (b.author.isNotBlank()) {
+                    Text(b.author, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    tr("{0} পৃষ্ঠা · {1}%", b.pageCount, b.progressPercent),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (b.status == BookStatus.READING) {
+                    Spacer(Modifier.height(4.dp))
+                    LinearProgressIndicator(progress = { b.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            BookMenu(onDetails, onEdit, onRemove)
         }
-        BookMenu(onDetails, onEdit, onRemove)
     }
 }
 
 @Composable
-private fun Cover(path: String?, modifier: Modifier) {
+internal fun Cover(path: String?, modifier: Modifier) {
     val bmp by produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) { path?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() } }
     }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.shadow(3.dp, shape).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier.shadow(4.dp, shape).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         val img = bmp
