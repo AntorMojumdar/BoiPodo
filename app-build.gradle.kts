@@ -5,8 +5,8 @@ plugins {
 }
 
 // Release Workflow এই মানগুলো দেয় (tag v1.2.3 -> 1.2.3 ও 10203)। সাধারণ Build-এ ডিফল্ট ব্যবহৃত হয়।
-val appVersionName: String = System.getenv("APP_VERSION") ?: "1.1.0"
-val appVersionCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 10100
+val appVersionName: String = System.getenv("APP_VERSION") ?: "1.2.0"
+val appVersionCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 10200
 
 android {
     namespace = "com.antor.boipodo"

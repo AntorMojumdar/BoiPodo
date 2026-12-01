@@ -151,12 +151,12 @@ fun ReaderScreen(bookId: Long, settings: AppSettings, onBack: () -> Unit) {
     LaunchedEffect(bookId) {
         val b = repo.getBook(bookId)
         if (b == null) {
-            error = "বইটি পাওয়া যায়নি"
+            error = tr("বইটি পাওয়া যায়নি")
             return@LaunchedEffect
         }
         val r = withContext(Dispatchers.IO) { runCatching { PageRenderer(File(b.filePath)) }.getOrNull() }
         if (r == null) {
-            error = "PDF ফাইলটি খোলা যায়নি"
+            error = tr("PDF ফাইলটি খোলা যায়নি")
         } else {
             book = b
             renderer = r
@@ -178,7 +178,7 @@ fun ReaderScreen(bookId: Long, settings: AppSettings, onBack: () -> Unit) {
         error != null -> Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(error ?: "", color = MaterialTheme.colorScheme.onBackground)
-                TextButton(onClick = onBack) { Text("ফিরে যান") }
+                TextButton(onClick = onBack) { Text(tr("ফিরে যান")) }
             }
         }
         b0 == null || r0 == null -> Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
@@ -544,7 +544,7 @@ private fun ReaderContent(
                     Modifier.statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "পিছনে") }
+                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, tr("পিছনে")) }
                     Text(
                         book.title,
                         maxLines = 1,
@@ -558,15 +558,15 @@ private fun ReaderContent(
                         scope.launch { repo.toggleBookmark(book.id, target) }
                     }) {
                         Icon(
-                            Icons.Filled.Star, "বুকমার্ক",
+                            Icons.Filled.Star, tr("বুকমার্ক"),
                             tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color(0xFF888888),
                         )
                     }
-                    IconButton(onClick = { showBookmarks = true }) { Icon(Icons.Filled.List, "বুকমার্ক তালিকা") }
+                    IconButton(onClick = { showBookmarks = true }) { Icon(Icons.Filled.List, tr("বুকমার্ক তালিকা")) }
                     IconButton(onClick = { fullscreen = !fullscreen; controlsTick++ }) {
                         Text(if (fullscreen) "⛶" else "▢")
                     }
-                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "সেটিংস") }
+                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, tr("সেটিংস")) }
                 }
             }
         }
@@ -601,19 +601,19 @@ private fun ReaderContent(
                     )
                     val pad = PaddingValues(horizontal = 8.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        TextButton(onClick = { goTo(0); controlsTick++ }, contentPadding = pad) { Text("প্রথম") }
-                        TextButton(onClick = { showGoTo = true }, contentPadding = pad) { Text("পৃষ্ঠায় যান") }
-                        TextButton(onClick = { goTo(count - 1); controlsTick++ }, contentPadding = pad) { Text("শেষ") }
+                        TextButton(onClick = { goTo(0); controlsTick++ }, contentPadding = pad) { Text(tr("প্রথম")) }
+                        TextButton(onClick = { showGoTo = true }, contentPadding = pad) { Text(tr("পৃষ্ঠায় যান")) }
+                        TextButton(onClick = { goTo(count - 1); controlsTick++ }, contentPadding = pad) { Text(tr("শেষ")) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         TextButton(onClick = {
                             val ns = max(1f, scale / 1.25f)
                             scale = ns; pan = if (ns > 1.01f) clampPan(pan, ns) else Offset.Zero; controlsTick++
-                        }, contentPadding = pad) { Text("জুম −") }
+                        }, contentPadding = pad) { Text(tr("জুম −")) }
                         TextButton(onClick = {
                             val ns = min(5f, scale * 1.25f)
                             scale = ns; pan = clampPan(pan, ns); controlsTick++
-                        }, contentPadding = pad) { Text("জুম +") }
+                        }, contentPadding = pad) { Text(tr("জুম +")) }
                         TextButton(onClick = {
                             val r = pageRect
                             if (r != null) {
@@ -621,9 +621,9 @@ private fun ReaderContent(
                                 pan = Offset.Zero
                             }
                             controlsTick++
-                        }, contentPadding = pad) { Text("প্রস্থে ফিট") }
+                        }, contentPadding = pad) { Text(tr("প্রস্থে ফিট")) }
                         TextButton(onClick = { scale = 1f; pan = Offset.Zero; controlsTick++ }, contentPadding = pad) {
-                            Text("পৃষ্ঠায় ফিট")
+                            Text(tr("পৃষ্ঠায় ফিট"))
                         }
                     }
                 }
@@ -638,7 +638,7 @@ private fun ReaderContent(
         val valid = n != null && n in 1..count
         AlertDialog(
             onDismissRequest = { showGoTo = false },
-            title = { Text("পৃষ্ঠায় যান") },
+            title = { Text(tr("পৃষ্ঠায় যান")) },
             text = {
                 OutlinedTextField(
                     value = text,
@@ -653,19 +653,19 @@ private fun ReaderContent(
                 TextButton(enabled = valid, onClick = {
                     goTo((n ?: 1) - 1)
                     showGoTo = false
-                }) { Text("যান") }
+                }) { Text(tr("যান")) }
             },
-            dismissButton = { TextButton(onClick = { showGoTo = false }) { Text("বাতিল") } },
+            dismissButton = { TextButton(onClick = { showGoTo = false }) { Text(tr("বাতিল")) } },
         )
     }
 
     if (showBookmarks) {
         AlertDialog(
             onDismissRequest = { showBookmarks = false },
-            title = { Text("বুকমার্ক") },
+            title = { Text(tr("বুকমার্ক")) },
             text = {
                 if (bookmarks.isEmpty()) {
-                    Text("এখনো কোনো বুকমার্ক নেই। উপরের ★ চেপে বর্তমান পৃষ্ঠা বুকমার্ক করুন।")
+                    Text(tr("এখনো কোনো বুকমার্ক নেই। উপরের ★ চেপে বর্তমান পৃষ্ঠা বুকমার্ক করুন।"))
                 } else {
                     LazyColumn {
                         items(bookmarks, key = { it.id }) { b ->
@@ -678,38 +678,38 @@ private fun ReaderContent(
                             ) {
                                 Text(b.title, Modifier.weight(1f))
                                 IconButton(onClick = { scope.launch { repo.deleteBookmark(b.id) } }) {
-                                    Icon(Icons.Filled.Delete, "মুছুন")
+                                    Icon(Icons.Filled.Delete, tr("মুছুন"))
                                 }
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text("বন্ধ") } },
+            confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text(tr("বন্ধ")) } },
         )
     }
 
     if (showSettings) {
         AlertDialog(
             onDismissRequest = { showSettings = false },
-            title = { Text("পড়ার সেটিংস") },
+            title = { Text(tr("পড়ার সেটিংস")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("পৃষ্ঠা উল্টানোর অ্যানিমেশন", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("পৃষ্ঠা উল্টানোর অ্যানিমেশন"), style = MaterialTheme.typography.labelLarge)
                     AnimMode.entries.forEach { m ->
                         FilterChip(
                             selected = animMode == m,
                             onClick = { settings.updateAnim(m) },
-                            label = { Text(m.label) },
+                            label = { Text(tr(m.label)) },
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("দুই পৃষ্ঠা (ল্যান্ডস্কেপে)", Modifier.weight(1f))
+                        Text(tr("দুই পৃষ্ঠা (ল্যান্ডস্কেপে)"), Modifier.weight(1f))
                         Switch(checked = settings.doublePage, onCheckedChange = { settings.updateDoublePage(it) })
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showSettings = false }) { Text("ঠিক আছে") } },
+            confirmButton = { TextButton(onClick = { showSettings = false }) { Text(tr("ঠিক আছে")) } },
         )
     }
 }

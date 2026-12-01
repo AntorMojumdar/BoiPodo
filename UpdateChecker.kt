@@ -1,5 +1,6 @@
 package com.antor.boipodo.update
 
+import com.antor.boipodo.ui.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -91,9 +92,9 @@ object UpdateChecker {
             conn = open("https://api.github.com/repos/$REPO/releases/latest")
             when (val code = conn.responseCode) {
                 200 -> Unit
-                404 -> return CheckResult.Failed("এখনো কোনো স্থিতিশীল রিলিজ প্রকাশিত হয়নি")
-                403, 429 -> return CheckResult.Failed("GitHub-এর অনুরোধ-সীমা পেরিয়ে গেছে। কিছুক্ষণ পরে আবার চেষ্টা করুন")
-                else -> return CheckResult.Failed("আপডেট সার্ভার সাড়া দিচ্ছে না (কোড $code)")
+                404 -> return CheckResult.Failed(tr("এখনো কোনো স্থিতিশীল রিলিজ প্রকাশিত হয়নি"))
+                403, 429 -> return CheckResult.Failed(tr("GitHub-এর অনুরোধ-সীমা পেরিয়ে গেছে। কিছুক্ষণ পরে আবার চেষ্টা করুন"))
+                else -> return CheckResult.Failed(tr("আপডেট সার্ভার সাড়া দিচ্ছে না (কোড {0})", code))
             }
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = json.getString("tag_name")
@@ -125,9 +126,9 @@ object UpdateChecker {
                 }
             }
             if (apkUrl == null || apkName == null) {
-                return CheckResult.Failed("এই রিলিজে APK ফাইল পাওয়া যায়নি")
+                return CheckResult.Failed(tr("এই রিলিজে APK ফাইল পাওয়া যায়নি"))
             }
-            if (!trustedHttps(apkUrl)) return CheckResult.Failed("ডাউনলোড লিংকটি নিরাপদ নয়, তাই বাতিল করা হয়েছে")
+            if (!trustedHttps(apkUrl)) return CheckResult.Failed(tr("ডাউনলোড লিংকটি নিরাপদ নয়, তাই বাতিল করা হয়েছে"))
 
             var sha: String? = null
             if (shaUrl != null && trustedHttps(shaUrl)) {
@@ -139,7 +140,7 @@ object UpdateChecker {
                 ReleaseInfo(
                     version = version,
                     tag = tag,
-                    notes = json.optString("body").ifBlank { "বিস্তারিত নেই" },
+                    notes = json.optString("body").ifBlank { tr("বিস্তারিত নেই") },
                     apkUrl = apkUrl,
                     apkName = apkName,
                     apkSize = apkSize,
@@ -148,9 +149,9 @@ object UpdateChecker {
                 )
             )
         } catch (e: IOException) {
-            return CheckResult.Failed("ইন্টারনেট সংযোগ নেই বা সার্ভারে পৌঁছানো যায়নি")
+            return CheckResult.Failed(tr("ইন্টারনেট সংযোগ নেই বা সার্ভারে পৌঁছানো যায়নি"))
         } catch (e: Exception) {
-            return CheckResult.Failed("আপডেটের তথ্য পড়া যায়নি")
+            return CheckResult.Failed(tr("আপডেটের তথ্য পড়া যায়নি"))
         } finally {
             conn?.disconnect()
         }
@@ -172,8 +173,8 @@ object UpdateChecker {
 
     private fun downloadBlocking(ctx: Context, info: ReleaseInfo, onProgress: (Float) -> Unit): DownloadResult {
         val expected = info.sha256
-            ?: return DownloadResult.Fail("এই রিলিজে SHA-256 যাচাই-কোড নেই, তাই নিরাপত্তার জন্য ইনস্টল বন্ধ রাখা হলো")
-        if (!trustedHttps(info.apkUrl)) return DownloadResult.Fail("ডাউনলোড লিংকটি নিরাপদ নয়")
+            ?: return DownloadResult.Fail(tr("এই রিলিজে SHA-256 যাচাই-কোড নেই, তাই নিরাপত্তার জন্য ইনস্টল বন্ধ রাখা হলো"))
+        if (!trustedHttps(info.apkUrl)) return DownloadResult.Fail(tr("ডাউনলোড লিংকটি নিরাপদ নয়"))
 
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -181,8 +182,8 @@ object UpdateChecker {
         var conn: HttpURLConnection? = null
         try {
             conn = open(info.apkUrl)
-            if (conn.responseCode != 200) return DownloadResult.Fail("ডাউনলোড শুরু করা যায়নি (কোড ${conn.responseCode})")
-            if (conn.url.protocol != "https") return DownloadResult.Fail("অনিরাপদ সংযোগ শনাক্ত হয়েছে")
+            if (conn.responseCode != 200) return DownloadResult.Fail(tr("ডাউনলোড শুরু করা যায়নি (কোড {0})", conn.responseCode))
+            if (conn.url.protocol != "https") return DownloadResult.Fail(tr("অনিরাপদ সংযোগ শনাক্ত হয়েছে"))
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.apkSize
             val md = MessageDigest.getInstance("SHA-256")
             var done = 0L
@@ -201,29 +202,29 @@ object UpdateChecker {
             }
             if (total > 0 && done != total) {
                 out.delete()
-                return DownloadResult.Fail("ডাউনলোড অসম্পূর্ণ থেকে গেছে, আবার চেষ্টা করুন")
+                return DownloadResult.Fail(tr("ডাউনলোড অসম্পূর্ণ থেকে গেছে, আবার চেষ্টা করুন"))
             }
             val actual = md.digest().joinToString("") { "%02x".format(it) }
             if (!actual.equals(expected, ignoreCase = true)) {
                 out.delete()
-                return DownloadResult.Fail("SHA-256 মেলেনি — ফাইলটি নষ্ট বা পরিবর্তিত, তাই বাতিল করা হয়েছে")
+                return DownloadResult.Fail(tr("SHA-256 মেলেনি — ফাইলটি নষ্ট বা পরিবর্তিত, তাই বাতিল করা হয়েছে"))
             }
             val pkg = ctx.packageManager.getPackageArchiveInfo(out.path, 0)
             if (pkg == null || pkg.packageName != ctx.packageName) {
                 out.delete()
-                return DownloadResult.Fail("এটি বৈধ BoiPodo APK নয়")
+                return DownloadResult.Fail(tr("এটি বৈধ BoiPodo APK নয়"))
             }
             if (PackageInfoCompat.getLongVersionCode(pkg) <= currentVersionCode(ctx)) {
                 out.delete()
-                return DownloadResult.Fail("ডাউনলোড করা APK বর্তমান সংস্করণের চেয়ে নতুন নয়")
+                return DownloadResult.Fail(tr("ডাউনলোড করা APK বর্তমান সংস্করণের চেয়ে নতুন নয়"))
             }
             return DownloadResult.Ok(out)
         } catch (e: IOException) {
             out.delete()
-            return DownloadResult.Fail("ডাউনলোড মাঝপথে থেমে গেছে, আবার চেষ্টা করুন")
+            return DownloadResult.Fail(tr("ডাউনলোড মাঝপথে থেমে গেছে, আবার চেষ্টা করুন"))
         } catch (e: Exception) {
             out.delete()
-            return DownloadResult.Fail("ডাউনলোড করা যায়নি")
+            return DownloadResult.Fail(tr("ডাউনলোড করা যায়নি"))
         } finally {
             conn?.disconnect()
         }

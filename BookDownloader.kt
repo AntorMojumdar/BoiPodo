@@ -1,5 +1,6 @@
 package com.antor.boipodo.download
 
+import com.antor.boipodo.ui.tr
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
@@ -125,7 +126,7 @@ class BookDownloader private constructor(context: Context) {
                     else -> return EnqueueResult.AlreadyQueued
                 }
             }
-            if (!file.url.startsWith("https://")) return EnqueueResult.Rejected("অনিরাপদ লিংক")
+            if (!file.url.startsWith("https://")) return EnqueueResult.Rejected(tr("অনিরাপদ লিংক"))
             val safe = book.title.replace(Regex("[^\\p{L}\\p{N}\\p{M} ._-]"), "_").trim().take(60).ifEmpty { "book" }
             val item = DownloadItem(
                 id = UUID.randomUUID().toString(),
@@ -244,20 +245,20 @@ class BookDownloader private constructor(context: Context) {
                 throw e
             } catch (e: DlException) {
                 if (e.discardPart) partFile(id).delete()
-                fail(id, e.message ?: "ডাউনলোড ব্যর্থ")
+                fail(id, e.message ?: tr("ডাউনলোড ব্যর্থ"))
                 return
             } catch (e: IOException) {
                 if (!coroutineContext.isActive) throw CancellationException("stopped")
                 if (!Net.isOnline(ctx)) {
-                    fail(id, "ইন্টারনেট সংযোগ নেই — সংযোগ ফিরলে “আবার চেষ্টা” চাপুন")
+                    fail(id, tr("ইন্টারনেট সংযোগ নেই — সংযোগ ফিরলে “আবার চেষ্টা” চাপুন"))
                     return
                 }
                 attempt++
                 if (attempt > MAX_RETRIES) {
-                    fail(id, "সংযোগ বারবার বিচ্ছিন্ন হয়েছে — পরে আবার চেষ্টা করুন")
+                    fail(id, tr("সংযোগ বারবার বিচ্ছিন্ন হয়েছে — পরে আবার চেষ্টা করুন"))
                     return
                 }
-                update(id) { it.copy(error = "সংযোগে সমস্যা, আবার চেষ্টা হচ্ছে ($attempt/$MAX_RETRIES)…") }
+                update(id) { it.copy(error = tr("সংযোগে সমস্যা, আবার চেষ্টা হচ্ছে ({0}/{1})…", attempt, MAX_RETRIES)) }
                 delay(2000L * attempt)
             }
         }
@@ -266,7 +267,7 @@ class BookDownloader private constructor(context: Context) {
     private fun connect(url: String, rangeStart: Long, id: String): HttpURLConnection {
         var current = url
         for (hop in 0..6) {
-            if (!Net.isTrusted(current)) throw DlException("অনুমোদিত নয় এমন বা অনিরাপদ লিংক")
+            if (!Net.isTrusted(current)) throw DlException(tr("অনুমোদিত নয় এমন বা অনিরাপদ লিংক"))
             val c = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
@@ -292,7 +293,7 @@ class BookDownloader private constructor(context: Context) {
     private suspend fun transfer(id: String) {
         val item = get(id) ?: throw CancellationException("removed")
         if (settingsPrefs.getBoolean("wifi_only", false) && !Net.isUnmetered(ctx)) {
-            throw DlException("“শুধু Wi-Fi-তে ডাউনলোড” চালু আছে, কিন্তু Wi-Fi সংযোগ নেই")
+            throw DlException(tr("“শুধু Wi-Fi-তে ডাউনলোড” চালু আছে, কিন্তু Wi-Fi সংযোগ নেই"))
         }
         val part = partFile(id)
         val existing = if (part.exists()) part.length() else 0L
@@ -301,13 +302,13 @@ class BookDownloader private constructor(context: Context) {
             val code = conn.responseCode
             when {
                 code == 416 -> { part.delete(); throw IOException("range not satisfiable") }
-                code == 404 || code == 410 -> throw DlException("ফাইলটি উৎসে আর পাওয়া যাচ্ছে না")
-                code == 401 || code == 403 -> throw DlException("এই ফাইলটি ডাউনলোডের অনুমতি নেই (সীমাবদ্ধ)")
+                code == 404 || code == 410 -> throw DlException(tr("ফাইলটি উৎসে আর পাওয়া যাচ্ছে না"))
+                code == 401 || code == 403 -> throw DlException(tr("এই ফাইলটি ডাউনলোডের অনুমতি নেই (সীমাবদ্ধ)"))
                 code == 429 || code >= 500 -> throw IOException("HTTP $code")
-                code !in 200..299 -> throw DlException("সার্ভার ত্রুটি (কোড $code)")
+                code !in 200..299 -> throw DlException(tr("সার্ভার ত্রুটি (কোড {0})", code))
             }
             val type = conn.contentType.orEmpty().lowercase()
-            if (type.startsWith("text/html")) throw DlException("সার্ভার ফাইলের বদলে ওয়েব পাতা পাঠিয়েছে")
+            if (type.startsWith("text/html")) throw DlException(tr("সার্ভার ফাইলের বদলে ওয়েব পাতা পাঠিয়েছে"))
 
             val resumed = existing > 0 && code == 206
             val startAt = if (resumed) existing else 0L
@@ -320,7 +321,7 @@ class BookDownloader private constructor(context: Context) {
             }
             if (total > 0) {
                 val free = StatFs(downloadsDir.absolutePath).availableBytes
-                if (free < (total - startAt) + 20L * 1024 * 1024) throw DlException("ফোনে পর্যাপ্ত জায়গা নেই")
+                if (free < (total - startAt) + 20L * 1024 * 1024) throw DlException(tr("ফোনে পর্যাপ্ত জায়গা নেই"))
             }
             update(id) { it.copy(downloaded = startAt, total = total) }
 
@@ -346,7 +347,7 @@ class BookDownloader private constructor(context: Context) {
             }
             val size = part.length()
             if (total > 0 && size < total) throw IOException("incomplete")
-            if (total > 0 && size > total) throw DlException("ফাইলের আকার প্রত্যাশার চেয়ে বেশি", discardPart = true)
+            if (total > 0 && size > total) throw DlException(tr("ফাইলের আকার প্রত্যাশার চেয়ে বেশি"), discardPart = true)
             update(id) { it.copy(downloaded = size, total = size) }
         } finally {
             connections.remove(id)
@@ -374,11 +375,11 @@ class BookDownloader private constructor(context: Context) {
         val item = get(id) ?: return
         update(id) { it.copy(status = DlStatus.VERIFYING, error = null) }
         val part = partFile(id)
-        if (!part.exists() || part.length() == 0L) throw DlException("ফাইল খালি", discardPart = true)
+        if (!part.exists() || part.length() == 0L) throw DlException(tr("ফাইল খালি"), discardPart = true)
         if (item.expectedSize > 0 && part.length() != item.expectedSize) {
-            throw DlException("ফাইলের আকার মেলেনি (অসম্পূর্ণ বা পরিবর্তিত)", discardPart = true)
+            throw DlException(tr("ফাইলের আকার মেলেনি (অসম্পূর্ণ বা পরিবর্তিত)"), discardPart = true)
         }
-        if (!looksValid(part, item.format)) throw DlException("ফাইলটি বৈধ ${item.format.label} নয়", discardPart = true)
+        if (!looksValid(part, item.format)) throw DlException(tr("ফাইলটি বৈধ {0} নয়", item.format.label), discardPart = true)
         if (item.md5 != null) {
             val md = MessageDigest.getInstance("MD5")
             FileInputStream(part).use { ins ->
@@ -390,7 +391,7 @@ class BookDownloader private constructor(context: Context) {
                     md.update(buf, 0, n)
                 }
             }
-            if (!hex(md.digest()).equals(item.md5, true)) throw DlException("ফাইলের চেকসাম মেলেনি (নষ্ট ডাউনলোড)", discardPart = true)
+            if (!hex(md.digest()).equals(item.md5, true)) throw DlException(tr("ফাইলের চেকসাম মেলেনি (নষ্ট ডাউনলোড)"), discardPart = true)
         }
 
         when (item.format) {
@@ -401,22 +402,22 @@ class BookDownloader private constructor(context: Context) {
                 when (result) {
                     is ImportResult.Added -> {
                         complete(id, null, bookId)
-                        events.tryEmit("“${item.title}” লাইব্রেরিতে যোগ হয়েছে")
+                        events.tryEmit(tr("“{0}” লাইব্রেরিতে যোগ হয়েছে", item.title))
                     }
                     is ImportResult.Duplicate -> {
                         complete(id, null, bookId)
-                        events.tryEmit("“${result.title}” আগে থেকেই লাইব্রেরিতে ছিল")
+                        events.tryEmit(tr("“{0}” আগে থেকেই লাইব্রেরিতে ছিল", result.title))
                     }
-                    is ImportResult.Failed -> throw DlException("PDF নষ্ট বা পড়া যায়নি: ${result.reason}")
+                    is ImportResult.Failed -> throw DlException(tr("PDF নষ্ট বা পড়া যায়নি: {0}", result.reason))
                 }
             }
             FormatType.EPUB -> {
                 val ok = runCatching { ZipFile(part).use { it.getEntry("META-INF/container.xml") != null } }.getOrDefault(false)
-                if (!ok) throw DlException("EPUB ফাইলটি নষ্ট", discardPart = true)
+                if (!ok) throw DlException(tr("EPUB ফাইলটি নষ্ট"), discardPart = true)
                 val dest = uniqueFile(downloadsDir, item.fileName)
                 if (!part.renameTo(dest)) { part.copyTo(dest, overwrite = true); part.delete() }
                 complete(id, dest.absolutePath, null)
-                events.tryEmit("“${item.title}” ডাউনলোড সম্পন্ন (EPUB)")
+                events.tryEmit(tr("“{0}” ডাউনলোড সম্পন্ন (EPUB)", item.title))
             }
         }
         get(id)?.let { notifyDone(it, true) }
@@ -443,7 +444,7 @@ class BookDownloader private constructor(context: Context) {
         update(id) { it.copy(status = DlStatus.FAILED, error = msg, finishedAt = System.currentTimeMillis()) }
         persist()
         get(id)?.let {
-            events.tryEmit("“${it.title}” ডাউনলোড ব্যর্থ: $msg")
+            events.tryEmit(tr("“{0}” ডাউনলোড ব্যর্থ: {1}", it.title, msg))
             notifyDone(it, false)
         }
     }
@@ -463,7 +464,7 @@ class BookDownloader private constructor(context: Context) {
             val pi = launch?.let { PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
             val n = NotificationCompat.Builder(ctx, CH_DONE)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle(if (ok) "ডাউনলোড সম্পন্ন" else "ডাউনলোড ব্যর্থ")
+                .setContentTitle(if (ok) tr("ডাউনলোড সম্পন্ন") else tr("ডাউনলোড ব্যর্থ"))
                 .setContentText(item.title)
                 .setAutoCancel(true)
                 .setContentIntent(pi)

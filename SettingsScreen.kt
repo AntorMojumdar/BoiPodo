@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.Wifi
@@ -77,8 +78,8 @@ fun SettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("সেটিংস", fontWeight = FontWeight.Bold) },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "পিছনে") } },
+                title = { Text(tr("সেটিংস"), fontWeight = FontWeight.Bold) },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, tr("পিছনে")) } },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -90,81 +91,91 @@ fun SettingsScreen(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // ---------- ভাষা ----------
+            PremiumCard(title = tr("ভাষা"), icon = Icons.Filled.Translate) {
+                LanguageChips(current = settings.language, onSelect = { settings.updateLanguage(it) })
+                Text(
+                    tr("অ্যাপের ভাষা বদলালে সঙ্গে সঙ্গে প্রযোজ্য হয়। “ফোনের ভাষা” বাছলে ফোনের ভাষা অনুসরণ করবে।"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             // ---------- পড়া ----------
-            PremiumCard(title = "পড়ার সেটিংস", icon = Icons.Filled.AutoStories) {
-                Text("পৃষ্ঠা উল্টানোর অ্যানিমেশন", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PremiumCard(title = tr("পড়ার সেটিংস"), icon = Icons.Filled.AutoStories) {
+                Text(tr("পৃষ্ঠা উল্টানোর অ্যানিমেশন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AnimMode.entries.forEach { m ->
-                        FilterChip(selected = settings.animMode == m, onClick = { settings.updateAnim(m) }, label = { Text(m.label) })
+                        FilterChip(selected = settings.animMode == m, onClick = { settings.updateAnim(m) }, label = { Text(tr(m.label)) })
                     }
                 }
                 PremiumSwitchRow(
-                    "দুই পৃষ্ঠা একসঙ্গে", settings.doublePage,
+                    tr("দুই পৃষ্ঠা একসঙ্গে"), settings.doublePage,
                     icon = Icons.Filled.ViewColumn,
-                    subtitle = "শুধু ল্যান্ডস্কেপ মোডে কাজ করে",
+                    subtitle = tr("শুধু ল্যান্ডস্কেপ মোডে কাজ করে"),
                 ) { settings.updateDoublePage(it) }
                 PremiumSwitchRow(
-                    "বই খুললে ফুলস্ক্রিনে পড়া", settings.fullscreenDefault,
+                    tr("বই খুললে ফুলস্ক্রিনে পড়া"), settings.fullscreenDefault,
                     icon = Icons.Filled.Fullscreen,
                 ) { settings.updateFullscreenDefault(it) }
                 Text(
-                    "পড়ার দিক: বাঁ থেকে ডানে (ডান থেকে বাঁয়ে পড়ার সুবিধা এখনো যোগ হয়নি)",
+                    tr("পড়ার দিক: বাঁ থেকে ডানে (ডান থেকে বাঁয়ে পড়ার সুবিধা এখনো যোগ হয়নি)"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             // ---------- চেহারা ----------
-            PremiumCard(title = "চেহারা", icon = Icons.Filled.Palette) {
+            PremiumCard(title = tr("চেহারা"), icon = Icons.Filled.Palette) {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ThemeMode.entries.forEach { t ->
-                        FilterChip(selected = settings.theme == t, onClick = { settings.updateTheme(t) }, label = { Text(t.label) })
+                        FilterChip(selected = settings.theme == t, onClick = { settings.updateTheme(t) }, label = { Text(tr(t.label)) })
                     }
                 }
             }
 
             // ---------- ডাউনলোড ----------
-            PremiumCard(title = "ডাউনলোড", icon = Icons.Filled.Download) {
+            PremiumCard(title = tr("ডাউনলোড"), icon = Icons.Filled.Download) {
                 PremiumSwitchRow(
-                    "শুধু Wi-Fi/মিটারবিহীন সংযোগে ডাউনলোড", settings.wifiOnly,
+                    tr("শুধু Wi-Fi/মিটারবিহীন সংযোগে ডাউনলোড"), settings.wifiOnly,
                     icon = Icons.Filled.Wifi,
                 ) { settings.updateWifiOnly(it) }
-                OutlinedButton(onClick = onDownloads, modifier = Modifier.fillMaxWidth()) { Text("ডাউনলোড ম্যানেজার খুলুন") }
+                OutlinedButton(onClick = onDownloads, modifier = Modifier.fillMaxWidth()) { Text(tr("ডাউনলোড ম্যানেজার খুলুন")) }
             }
 
             // ---------- লাইব্রেরি ----------
-            PremiumCard(title = "লাইব্রেরি", icon = Icons.Filled.GridView) {
-                PremiumSwitchRow("গ্রিড ভিউ (বন্ধ থাকলে লিস্ট)", grid, icon = Icons.Filled.GridView) { library.toggleGrid() }
-                Text("সাজানোর ধরন", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PremiumCard(title = tr("লাইব্রেরি"), icon = Icons.Filled.GridView) {
+                PremiumSwitchRow(tr("গ্রিড ভিউ (বন্ধ থাকলে লিস্ট)"), grid, icon = Icons.Filled.GridView) { library.toggleGrid() }
+                Text(tr("সাজানোর ধরন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SortMode.entries.forEach { m ->
-                        FilterChip(selected = sort == m, onClick = { library.setSort(m) }, label = { Text(m.label) })
+                        FilterChip(selected = sort == m, onClick = { library.setSort(m) }, label = { Text(tr(m.label)) })
                     }
                 }
             }
 
             // ---------- স্টোরেজ ----------
-            PremiumCard(title = "স্টোরেজ", icon = Icons.Filled.Storage) {
+            PremiumCard(title = tr("স্টোরেজ"), icon = Icons.Filled.Storage) {
                 Text(
-                    "মোট ব্যবহৃত: ${Formatter.formatShortFileSize(context, totalBytes)} (${books.size} টি বই)",
+                    tr("মোট ব্যবহৃত: {0} ({1} টি বই)", Formatter.formatShortFileSize(context, totalBytes), books.size),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    "আমদানি করা বইয়ের কপি অ্যাপের নিজস্ব জায়গায় থাকে। সরালে শুধু সেই কপি মোছে, আপনার মূল PDF অক্ষত থাকে।",
+                    tr("আমদানি করা বইয়ের কপি অ্যাপের নিজস্ব জায়গায় থাকে। সরালে শুধু সেই কপি মোছে, আপনার মূল PDF অক্ষত থাকে।"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (books.isEmpty()) {
-                    Text("কোনো বই নেই", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("কোনো বই নেই"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 books.sortedByDescending { it.fileSize }.forEach { b ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -176,34 +187,34 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { removing = b }) { Text("সরান") }
+                        TextButton(onClick = { removing = b }) { Text(tr("সরান")) }
                     }
                 }
             }
 
             // ---------- আপডেট ----------
-            PremiumCard(title = "আপডেট", icon = Icons.Filled.SystemUpdate) {
-                Text("বর্তমান সংস্করণ: ${updates.currentVersion()}", style = MaterialTheme.typography.titleSmall)
+            PremiumCard(title = tr("আপডেট"), icon = Icons.Filled.SystemUpdate) {
+                Text(tr("বর্তমান সংস্করণ: {0}", updates.currentVersion()), style = MaterialTheme.typography.titleSmall)
                 PremiumSwitchRow(
-                    "অ্যাপ চালু হলে নিজে থেকে আপডেট খুঁজুন", settings.autoUpdateCheck,
+                    tr("অ্যাপ চালু হলে নিজে থেকে আপডেট খুঁজুন"), settings.autoUpdateCheck,
                 ) { settings.updateAutoUpdateCheck(it) }
                 UpdateSection(update, updates, context)
                 Text(
-                    "ইন্টারনেট ব্যবহৃত হয় বই খোঁজা/ডাউনলোড (শুধু বৈধ উৎস) ও আপডেট খোঁজার জন্য। আপনার PDF বা পড়ার তথ্য কখনো পাঠানো হয় না।",
+                    tr("ইন্টারনেট ব্যবহৃত হয় বই খোঁজা/ডাউনলোড (শুধু বৈধ উৎস) ও আপডেট খোঁজার জন্য। আপনার PDF বা পড়ার তথ্য কখনো পাঠানো হয় না।"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             // ---------- সম্পর্কে ----------
-            PremiumCard(title = "সম্পর্কে", icon = Icons.Filled.Info) {
-                Text("BoiPodo (বইপড়ো) — PDF নয়, বই পড়ো।", style = MaterialTheme.typography.bodyMedium)
+            PremiumCard(title = tr("সম্পর্কে"), icon = Icons.Filled.Info) {
+                Text(tr("BoiPodo (বইপড়ো) — PDF নয়, বই পড়ো।"), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "সংস্করণ: ${updates.currentVersion()}",
+                    tr("সংস্করণ: {0}", updates.currentVersion()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(onClick = onAbout, modifier = Modifier.fillMaxWidth()) { Text("সম্পর্কে, গোপনীয়তা ও লাইসেন্স") }
+                Button(onClick = onAbout, modifier = Modifier.fillMaxWidth()) { Text(tr("সম্পর্কে, গোপনীয়তা ও লাইসেন্স")) }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -212,12 +223,12 @@ fun SettingsScreen(
     removing?.let { b ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("বইটি সরাবেন?") },
+            title = { Text(tr("বইটি সরাবেন?")) },
             text = {
-                Text("“${b.title}”-এর অ্যাপের ভেতরের কপি, বুকমার্ক ও পড়ার অগ্রগতি মুছে যাবে। আপনার মূল PDF ফাইল মুছবে না।")
+                Text(tr("“{0}”-এর অ্যাপের ভেতরের কপি, বুকমার্ক ও পড়ার অগ্রগতি মুছে যাবে। আপনার মূল PDF ফাইল মুছবে না।", b.title))
             },
-            confirmButton = { TextButton(onClick = { library.remove(b); removing = null }) { Text("সরান") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("বাতিল") } },
+            confirmButton = { TextButton(onClick = { library.remove(b); removing = null }) { Text(tr("সরান")) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("বাতিল")) } },
         )
     }
 }
@@ -225,27 +236,27 @@ fun SettingsScreen(
 @Composable
 private fun UpdateSection(update: UpdateUi, updates: UpdateViewModel, context: Context) {
     when (val u = update) {
-        UpdateUi.Idle -> OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text("আপডেট খুঁজুন") }
+        UpdateUi.Idle -> OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text(tr("আপডেট খুঁজুন")) }
         UpdateUi.Checking -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator(Modifier.padding(4.dp))
-            Text("খোঁজা হচ্ছে…")
+            Text(tr("খোঁজা হচ্ছে…"))
         }
         is UpdateUi.UpToDate -> {
-            Text("আপনি সর্বশেষ সংস্করণ (${u.version}) ব্যবহার করছেন ✓")
-            OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text("আবার খুঁজুন") }
+            Text(tr("আপনি সর্বশেষ সংস্করণ ({0}) ব্যবহার করছেন ✓", u.version))
+            OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text(tr("আবার খুঁজুন")) }
         }
         is UpdateUi.Available -> {
-            Text("নতুন সংস্করণ পাওয়া গেছে: ${u.info.version}", style = MaterialTheme.typography.titleSmall)
-            Text("নতুন কী আছে:", style = MaterialTheme.typography.labelLarge)
+            Text(tr("নতুন সংস্করণ পাওয়া গেছে: {0}", u.info.version), style = MaterialTheme.typography.titleSmall)
+            Text(tr("নতুন কী আছে:"), style = MaterialTheme.typography.labelLarge)
             Text(u.info.notes, style = MaterialTheme.typography.bodySmall)
-            Button(onClick = { updates.download(u.info) }, modifier = Modifier.fillMaxWidth()) { Text("ডাউনলোড করুন") }
+            Button(onClick = { updates.download(u.info) }, modifier = Modifier.fillMaxWidth()) { Text(tr("ডাউনলোড করুন")) }
         }
         is UpdateUi.Downloading -> {
-            Text("ডাউনলোড হচ্ছে… ${(u.progress * 100).toInt()}%")
+            Text(tr("ডাউনলোড হচ্ছে… {0}%", (u.progress * 100).toInt()))
             LinearProgressIndicator(progress = { u.progress }, modifier = Modifier.fillMaxWidth())
         }
         is UpdateUi.Ready -> {
-            Text("ডাউনলোড ও SHA-256 যাচাই সম্পন্ন ✓ (${u.info.version})")
+            Text(tr("ডাউনলোড ও SHA-256 যাচাই সম্পন্ন ✓ ({0})", u.info.version))
             Button(onClick = {
                 if (UpdateChecker.canInstall(context)) {
                     runCatching { context.startActivity(UpdateChecker.installIntent(context, u.file)) }
@@ -253,16 +264,16 @@ private fun UpdateSection(update: UpdateUi, updates: UpdateViewModel, context: C
                     // প্রথমবার: ব্যবহারকারী নিজে অনুমতি দেবেন; এরপর আবার "ইনস্টল করুন" চাপবেন
                     runCatching { context.startActivity(UpdateChecker.unknownSourcesIntent(context)) }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("ইনস্টল করুন") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(tr("ইনস্টল করুন")) }
             Text(
-                "ইনস্টল ব্লক করা থাকলে খোলা পাতায় BoiPodo-কে অনুমতি দিয়ে ফিরে এসে আবার “ইনস্টল করুন” চাপুন।",
+                tr("ইনস্টল ব্লক করা থাকলে খোলা পাতায় BoiPodo-কে অনুমতি দিয়ে ফিরে এসে আবার “ইনস্টল করুন” চাপুন।"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         is UpdateUi.Failed -> {
             Text(u.message, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text("আবার চেষ্টা করুন") }
+            OutlinedButton(onClick = { updates.check(manual = true) }, modifier = Modifier.fillMaxWidth()) { Text(tr("আবার চেষ্টা করুন")) }
         }
     }
 }

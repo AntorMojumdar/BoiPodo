@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class ThemeMode(val label: String) {
+    SYSTEM("সিস্টেম"),
     LIGHT("লাইট"),
     SEPIA("সেপিয়া"),
     DARK("ডার্ক"),
+    AMOLED("এমোলেড"),
 }
 
 enum class AnimMode(val label: String, val ms: Int) {
@@ -38,6 +40,18 @@ class AppSettings(context: Context) {
 
     var wifiOnly: Boolean by mutableStateOf(prefs.getBoolean("wifi_only", false))
         private set
+
+    /** অ্যাপের ভাষা; ডিফল্ট: ফোনের ভাষা (বাংলা/English/हिन्दी/اردو/العربية, নইলে English) */
+    var language: AppLang by mutableStateOf(readEnum("lang", AppLang.SYSTEM))
+        private set
+
+    init { L.lang = language.resolved() }
+
+    fun updateLanguage(v: AppLang) {
+        language = v
+        L.lang = v.resolved()
+        prefs.edit().putString("lang", v.name).apply()
+    }
 
     fun updateWifiOnly(v: Boolean) { wifiOnly = v; prefs.edit().putBoolean("wifi_only", v).apply() }
     fun updateTheme(v: ThemeMode) { theme = v; prefs.edit().putString("theme", v.name).apply() }

@@ -61,16 +61,14 @@ object AppLinks {
 
     fun bugUrl(ctx: Context): String =
         "${UpdateChecker.REPO_URL}/issues/new?labels=bug&title=${enc("[Bug] ")}&body=${enc(
-            "সমস্যার বিবরণ:\n\nকীভাবে ঘটালাম:\n\n---\n" + deviceInfo(ctx)
+            tr("সমস্যার বিবরণ:\n\nকীভাবে ঘটালাম:\n\n---\n") + deviceInfo(ctx)
         )}"
 
     fun featureUrl(): String =
         "${UpdateChecker.REPO_URL}/issues/new?labels=enhancement&title=${enc("[Feature] ")}&body=${enc("আপনার প্রস্তাব:\n")}"
 
     fun deviceInfo(ctx: Context): String =
-        "BoiPodo ${UpdateChecker.currentVersion(ctx)} (${versionCode(ctx)})\n" +
-            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
-            "ডিভাইস: ${Build.MANUFACTURER} ${Build.MODEL}"
+        "BoiPodo ${UpdateChecker.currentVersion(ctx)} (${versionCode(ctx)})\nAndroid ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
 
     fun versionCode(ctx: Context): Long = runCatching {
         PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0))
@@ -80,6 +78,14 @@ object AppLinks {
 private data class Release(val version: String, val date: String, val notes: List<String>)
 
 private val RELEASES = listOf(
+    Release(
+        "1.2.0", "ডিসেম্বর ২০২৬",
+        listOf(
+            "নতুন হোম স্ক্রিন: পড়া চালিয়ে যান, পরিসংখ্যান ও দ্রুত কাজ",
+            "৫টি ভাষা: বাংলা, English, हिन्दी, اردو, العربية — হোম বা সেটিংস থেকে বদলানো যায়",
+            "নতুন প্রিমিয়াম ডিজাইন: ৪টি ট্যাব, AMOLED ও সিস্টেম থিম, নতুন কার্ড ও নেভিগেশন",
+        ),
+    ),
     Release(
         "1.1.0", "ডিসেম্বর ২০২৬",
         listOf(
@@ -107,11 +113,11 @@ fun AboutScreen(onBack: () -> Unit) {
     var page by rememberSaveable { mutableStateOf("main") }
     BackHandler { if (page == "main") onBack() else page = "main" }
     val title = when (page) {
-        "privacy" -> "গোপনীয়তা নীতি"
-        "licenses" -> "ওপেন-সোর্স লাইসেন্স"
-        "whatsnew" -> "নতুন কী"
-        "build" -> "সংস্করণ ও বিল্ড"
-        else -> "সম্পর্কে"
+        "privacy" -> tr("গোপনীয়তা নীতি")
+        "licenses" -> tr("ওপেন-সোর্স লাইসেন্স")
+        "whatsnew" -> tr("নতুন কী")
+        "build" -> tr("সংস্করণ ও বিল্ড")
+        else -> tr("সম্পর্কে")
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -120,7 +126,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 title = { Text(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = { if (page == "main") onBack() else page = "main" }) {
-                        Icon(Icons.Filled.ArrowBack, "পিছনে")
+                        Icon(Icons.Filled.ArrowBack, tr("পিছনে"))
                     }
                 },
             )
@@ -155,9 +161,9 @@ private fun MainPage(go: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             CircleBadgeEmoji("📖")
-            Text("BoiPodo (বইপড়ো)", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(tr("BoiPodo (বইপড়ো)"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Text(
-                "সংস্করণ ${UpdateChecker.currentVersion(ctx)}",
+                tr("সংস্করণ {0}", UpdateChecker.currentVersion(ctx)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -165,38 +171,37 @@ private fun MainPage(go: (String) -> Unit) {
     }
 
     PremiumCard {
-        Text("আমাদের লক্ষ্য", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(tr("আমাদের লক্ষ্য"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(
-            "PDF নয়, বই পড়ো। বইপড়ো একটি হালকা, অফলাইন-বান্ধব ও গোপনীয়তা-সচেতন বই-পাঠের অ্যাপ — " +
-                "যেখানে পড়া হয় বাস্তব বইয়ের অনুভূতিতে, আর বৈধ উৎস থেকে বই খুঁজে নামানো যায়।",
+            tr("PDF নয়, বই পড়ো। বইপড়ো একটি হালকা, অফলাইন-বান্ধব ও গোপনীয়তা-সচেতন বই-পাঠের অ্যাপ — যেখানে পড়া হয় বাস্তব বইয়ের অনুভূতিতে, আর বৈধ উৎস থেকে বই খুঁজে নামানো যায়।"),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    PremiumCard(icon = Icons.Filled.Person, title = "ডেভেলপার") {
+    PremiumCard(icon = Icons.Filled.Person, title = tr("ডেভেলপার")) {
         Text(AppLinks.DEVELOPER_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(
-            "বইপড়োর নির্মাতা ও রক্ষণাবেক্ষণকারী। ওপেন-সোর্স প্রজেক্ট (MIT)।",
+            tr("বইপড়োর নির্মাতা ও রক্ষণাবেক্ষণকারী। ওপেন-সোর্স প্রজেক্ট (MIT)।"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = { openLink(ctx, AppLinks.DEVELOPER_PROFILE) }, modifier = Modifier.fillMaxWidth()) { Text("ডেভেলপার প্রোফাইল") }
+        OutlinedButton(onClick = { openLink(ctx, AppLinks.DEVELOPER_PROFILE) }, modifier = Modifier.fillMaxWidth()) { Text(tr("ডেভেলপার প্রোফাইল")) }
     }
-    PremiumCard(icon = Icons.Filled.Favorite, title = "ডেভেলপারকে সমর্থন করুন (ঐচ্ছিক)") {
+    PremiumCard(icon = Icons.Filled.Favorite, title = tr("ডেভেলপারকে সমর্থন করুন (ঐচ্ছিক)")) {
         Text(
-            "অ্যাপের কোনো ফিচার এর ওপর নির্ভর করে না, কোনো বাধ্যবাধকতাও নেই। ভালো লাগলে চাইলে সমর্থন জানাতে পারেন।",
+            tr("অ্যাপের কোনো ফিচার এর ওপর নির্ভর করে না, কোনো বাধ্যবাধকতাও নেই। ভালো লাগলে চাইলে সমর্থন জানাতে পারেন।"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = { openLink(ctx, AppLinks.SUPPORT) }, modifier = Modifier.fillMaxWidth()) { Text("Chakhawan-এ যান") }
+        TextButton(onClick = { openLink(ctx, AppLinks.SUPPORT) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Chakhawan-এ যান")) }
     }
 
     PremiumCard {
-        PremiumRow("বাগ রিপোর্ট করুন", icon = Icons.Filled.BugReport, trailing = { ChevronIcon() }) { openLink(ctx, AppLinks.bugUrl(ctx)) }
-        PremiumRow("ফিচার প্রস্তাব করুন", icon = Icons.Filled.Lightbulb, trailing = { ChevronIcon() }) { openLink(ctx, AppLinks.featureUrl()) }
-        PremiumRow("নতুন কী (Release Notes)", icon = Icons.Filled.NewReleases, trailing = { ChevronIcon() }) { go("whatsnew") }
-        PremiumRow("গোপনীয়তা নীতি", icon = Icons.Filled.Policy, trailing = { ChevronIcon() }) { go("privacy") }
-        PremiumRow("ওপেন-সোর্স লাইসেন্স", icon = Icons.Filled.Gavel, trailing = { ChevronIcon() }) { go("licenses") }
-        PremiumRow("সংস্করণ ও বিল্ড তথ্য", icon = Icons.Filled.BuildIcon, trailing = { ChevronIcon() }) { go("build") }
+        PremiumRow(tr("বাগ রিপোর্ট করুন"), icon = Icons.Filled.BugReport, trailing = { ChevronIcon() }) { openLink(ctx, AppLinks.bugUrl(ctx)) }
+        PremiumRow(tr("ফিচার প্রস্তাব করুন"), icon = Icons.Filled.Lightbulb, trailing = { ChevronIcon() }) { openLink(ctx, AppLinks.featureUrl()) }
+        PremiumRow(tr("নতুন কী (Release Notes)"), icon = Icons.Filled.NewReleases, trailing = { ChevronIcon() }) { go("whatsnew") }
+        PremiumRow(tr("গোপনীয়তা নীতি"), icon = Icons.Filled.Policy, trailing = { ChevronIcon() }) { go("privacy") }
+        PremiumRow(tr("ওপেন-সোর্স লাইসেন্স"), icon = Icons.Filled.Gavel, trailing = { ChevronIcon() }) { go("licenses") }
+        PremiumRow(tr("সংস্করণ ও বিল্ড তথ্য"), icon = Icons.Filled.BuildIcon, trailing = { ChevronIcon() }) { go("build") }
     }
 }
 
@@ -221,18 +226,12 @@ private fun CircleBadgeEmoji(emoji: String) {
 @Composable
 private fun PrivacyPage() {
     val ctx = LocalContext.current
-    PremiumCard(icon = Icons.Filled.Policy, title = "সংক্ষেপে") {
+    PremiumCard(icon = Icons.Filled.Policy, title = tr("সংক্ষেপে")) {
         Text(
-            "• কোনো লগইন, অ্যাকাউন্ট, বিজ্ঞাপন বা Analytics নেই।\n" +
-                "• আপনার PDF, বুকমার্ক ও পড়ার অগ্রগতি শুধু আপনার ফোনে থাকে; কোথাও পাঠানো হয় না।\n" +
-                "• “আবিষ্কার” ব্যবহার করলে আপনার লেখা খোঁজার শব্দ (নাম/লেখক/ISBN) বইয়ের উৎস সার্ভারে (Internet Archive, Open Library, Project Gutenberg-এর Gutendex) পাঠানো হয়। আপনার নাম, ডিভাইস-আইডি বা অন্য ব্যক্তিগত তথ্য পাঠানো হয় না; তবে ইন্টারনেট সংযোগের সাধারণ তথ্য (যেমন IP ঠিকানা) সেই সার্ভারগুলো দেখতে পারে।\n" +
-                "• খোঁজার ইতিহাস ও ডাউনলোডের তালিকা শুধু ফোনে সংরক্ষিত; সেটিংস/ইতিহাস থেকে যেকোনো সময় মোছা যায়।\n" +
-                "• ডাউনলোড চলাকালীন নোটিফিকেশন দেখাতে অনুমতি চাওয়া হয় (ঐচ্ছিক)। Storage Permission লাগে না।\n" +
-                "• আপডেট খোঁজা শুধু GitHub Releases-এ করা হয় এবং বন্ধ করা যায়।\n" +
-                "• ডাউনলোড শুধু বৈধভাবে বিতরণযোগ্য (পাবলিক ডোমেইন / উন্মুক্ত-অ্যাক্সেস) বইয়ের জন্য।",
+            tr("• কোনো লগইন, অ্যাকাউন্ট, বিজ্ঞাপন বা Analytics নেই।\n• আপনার PDF, বুকমার্ক ও পড়ার অগ্রগতি শুধু আপনার ফোনে থাকে; কোথাও পাঠানো হয় না।\n• “আবিষ্কার” ব্যবহার করলে আপনার লেখা খোঁজার শব্দ (নাম/লেখক/ISBN) বইয়ের উৎস সার্ভারে (Internet Archive, Open Library, Project Gutenberg-এর Gutendex) পাঠানো হয়। আপনার নাম, ডিভাইস-আইডি বা অন্য ব্যক্তিগত তথ্য পাঠানো হয় না; তবে ইন্টারনেট সংযোগের সাধারণ তথ্য (যেমন IP ঠিকানা) সেই সার্ভারগুলো দেখতে পারে।\n• খোঁজার ইতিহাস ও ডাউনলোডের তালিকা শুধু ফোনে সংরক্ষিত; সেটিংস/ইতিহাস থেকে যেকোনো সময় মোছা যায়।\n• ডাউনলোড চলাকালীন নোটিফিকেশন দেখাতে অনুমতি চাওয়া হয় (ঐচ্ছিক)। Storage Permission লাগে না।\n• আপডেট খোঁজা শুধু GitHub Releases-এ করা হয় এবং বন্ধ করা যায়।\n• ডাউনলোড শুধু বৈধভাবে বিতরণযোগ্য (পাবলিক ডোমেইন / উন্মুক্ত-অ্যাক্সেস) বইয়ের জন্য।"),
             style = MaterialTheme.typography.bodyMedium,
         )
-        OutlinedButton(onClick = { openLink(ctx, AppLinks.PRIVACY_FULL) }, modifier = Modifier.fillMaxWidth()) { Text("পূর্ণ নীতি (GitHub)") }
+        OutlinedButton(onClick = { openLink(ctx, AppLinks.PRIVACY_FULL) }, modifier = Modifier.fillMaxWidth()) { Text(tr("পূর্ণ নীতি (GitHub)")) }
     }
 }
 
@@ -241,22 +240,21 @@ private fun LicensesPage() {
     val ctx = LocalContext.current
     val items = listOf(
         Triple("BoiPodo", "MIT License", AppLinks.DEVELOPER_PROFILE + "/BoiPodo/blob/main/LICENSE"),
-        Triple("Kotlin ও kotlinx.coroutines", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
+        Triple(tr("Kotlin ও kotlinx.coroutines"), "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
         Triple("AndroidX (Core, Lifecycle, Activity, Room)", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
-        Triple("Jetpack Compose ও Material 3", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
+        Triple(tr("Jetpack Compose ও Material 3"), "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
         Triple("Material Icons", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
     )
     items.forEach { (name, lic, url) ->
         PremiumCard {
             Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(lic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { openLink(ctx, url) }, modifier = Modifier.fillMaxWidth()) { Text("লাইসেন্স দেখুন") }
+            TextButton(onClick = { openLink(ctx, url) }, modifier = Modifier.fillMaxWidth()) { Text(tr("লাইসেন্স দেখুন")) }
         }
     }
-    Text("বইয়ের তথ্য ও ফাইলের উৎস", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Text(tr("বইয়ের তথ্য ও ফাইলের উৎস"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     Text(
-        "Internet Archive (archive.org), Open Library (openlibrary.org) এবং Project Gutenberg (Gutendex API)-এর " +
-            "সার্ভিস ও শর্ত প্রযোজ্য। বইয়ের কপিরাইট অবস্থা সংশ্লিষ্ট উৎস নির্ধারণ করে; বইপড়ো শুধু বৈধভাবে বিতরণযোগ্য বই দেখায়।",
+        tr("Internet Archive (archive.org), Open Library (openlibrary.org) এবং Project Gutenberg (Gutendex API)-এর সার্ভিস ও শর্ত প্রযোজ্য। বইয়ের কপিরাইট অবস্থা সংশ্লিষ্ট উৎস নির্ধারণ করে; বইপড়ো শুধু বৈধভাবে বিতরণযোগ্য বই দেখায়।"),
         style = MaterialTheme.typography.bodySmall,
     )
 }
@@ -265,8 +263,8 @@ private fun LicensesPage() {
 private fun WhatsNewPage() {
     RELEASES.forEach { r ->
         PremiumCard {
-            Text("${r.version} — ${r.date}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            r.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            Text("${r.version} — ${tr(r.date)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            r.notes.forEach { Text("• ${tr(it)}", style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -277,15 +275,14 @@ private fun BuildPage() {
     val updated = runCatching {
         val t = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
         SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(t))
-    }.getOrDefault("অজানা")
-    PremiumCard(icon = Icons.Filled.BuildIcon, title = "বিল্ড তথ্য") {
+    }.getOrDefault(tr("অজানা"))
+    PremiumCard(icon = Icons.Filled.BuildIcon, title = tr("বিল্ড তথ্য")) {
         Text(
-            "সংস্করণ: ${UpdateChecker.currentVersion(ctx)}\n" +
-                "বিল্ড (versionCode): ${AppLinks.versionCode(ctx)}\n" +
-                "প্যাকেজ: ${ctx.packageName}\n" +
-                "ইনস্টল/আপডেটের সময়: $updated\n" +
-                "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
-                "ডিভাইস: ${Build.MANUFACTURER} ${Build.MODEL}",
+            tr(
+                "সংস্করণ: {0}\nবিল্ড (versionCode): {1}\nপ্যাকেজ: {2}\nইনস্টল/আপডেটের সময়: {3}\nAndroid: {4} (API {5})\nডিভাইস: {6} {7}",
+                UpdateChecker.currentVersion(ctx), AppLinks.versionCode(ctx), ctx.packageName, updated,
+                Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.MANUFACTURER, Build.MODEL,
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
     }

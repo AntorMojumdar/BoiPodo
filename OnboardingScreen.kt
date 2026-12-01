@@ -56,7 +56,7 @@ private val SLIDES = listOf(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun OnboardingScreen(onFinish: () -> Unit) {
+fun OnboardingScreen(settings: AppSettings, onFinish: () -> Unit) {
     val pager = rememberPagerState(pageCount = { SLIDES.size })
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == SLIDES.size - 1
@@ -64,8 +64,10 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // প্রথম খোলাতেই ভাষা বেছে নেওয়া যায়
+        LanguageChips(current = settings.language, onSelect = { settings.updateLanguage(it) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (!last) TextButton(onClick = onFinish) { Text("এড়িয়ে যান") }
+            if (!last) TextButton(onClick = onFinish) { Text(tr("এড়িয়ে যান")) }
         }
         HorizontalPager(pager, Modifier.weight(1f)) { i ->
             val s = SLIDES[i]
@@ -76,9 +78,9 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             ) {
                 Text(s.emoji, style = MaterialTheme.typography.displayLarge)
                 Box(Modifier.size(24.dp))
-                Text(s.title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
+                Text(tr(s.title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
                 Box(Modifier.size(12.dp))
-                Text(s.text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(s.text), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {
@@ -93,6 +95,6 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         Button(
             onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (last) "শুরু করুন" else "পরবর্তী") }
+        ) { Text(tr(if (last) "শুরু করুন" else "পরবর্তী")) }
     }
 }

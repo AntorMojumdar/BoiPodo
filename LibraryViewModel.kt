@@ -102,14 +102,14 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             uris.forEachIndexed { i, uri ->
                 when (val r = repo.import(uri)) {
                     is ImportResult.Added -> added++
-                    is ImportResult.Duplicate -> problems += "“${r.title}” আগে থেকেই আছে"
+                    is ImportResult.Duplicate -> problems += tr("“{0}” আগে থেকেই আছে", r.title)
                     is ImportResult.Failed -> problems += "${r.name}: ${r.reason}"
                 }
                 importProgress.value = (i + 1) to uris.size
             }
             importProgress.value = null
             val parts = buildList {
-                if (added > 0) add("$added টি বই যোগ হয়েছে")
+                if (added > 0) add(tr("{0} টি বই যোগ হয়েছে", added))
                 addAll(problems)
             }
             messages.emit(parts.joinToString("\n"))
@@ -124,7 +124,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.remove(book)
             BookDownloader.get(getApplication()).onBookRemoved(book.id)
-            messages.emit("“${book.title}” সরানো হয়েছে")
+            messages.emit(tr("“{0}” সরানো হয়েছে", book.title))
         }
     }
 }
