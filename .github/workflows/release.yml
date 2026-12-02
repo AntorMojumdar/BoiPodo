@@ -60,6 +60,23 @@ jobs:
             fi
           done
 
+      - name: Extract BoiPodo.zip
+        run: |
+          if [ ! -f BoiPodo.zip ]; then
+            echo "ERROR: রিপোর root-এ BoiPodo.zip নেই — zip ফাইলটি আপলোড করুন"; exit 1
+          fi
+          rm -rf "$RUNNER_TEMP/src" && mkdir -p "$RUNNER_TEMP/src"
+          unzip -q BoiPodo.zip -d "$RUNNER_TEMP/src"
+          ROOT="$RUNNER_TEMP/src"
+          # zip-এর ভেতরে একটিমাত্র ফোল্ডার থাকলে (যেমন BoiPodo-main/) সেটাই প্রজেক্টের root
+          if [ "$(ls -A "$ROOT" | wc -l)" -eq 1 ] && [ -d "$ROOT/$(ls -A "$ROOT")" ]; then
+            ROOT="$ROOT/$(ls -A "$ROOT")"
+          fi
+          # রিপোর পুরনো ছড়ানো ফাইলগুলো এই রানারে উপেক্ষা হয় (রিপো থেকে মোছা লাগে না)
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name BoiPodo.zip -exec rm -rf {} +
+          cp -a "$ROOT"/. .
+          echo "zip থেকে প্রজেক্ট নেওয়া হয়েছে:"; ls
+
       - name: Organize project structure
         run: bash organize.sh
 
